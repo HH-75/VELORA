@@ -18,3 +18,6 @@ desktop.ini
 # Temporary files
 *.log
 *.tmp
+
+# Incidental PowerShell cache
+/Microsoft/
