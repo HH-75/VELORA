@@ -15,14 +15,22 @@ Velora/
 ├── .git/                                      # Git repository metadata
 ├── .gitignore
 ├── AGENTS.md
+├── Velora-logo.png
 ├── background pic/
 │   └── Paarse zonsondergang boven besneeuwde bergen.png
+├── css/
+│   └── styles.css
 ├── docs/
 │   ├── beslissingen/
 │   │   ├── 0001-technology-and-architecture.md
 │   │   ├── 0002-local-data-storage.md
 │   │   └── 0003-language-and-project-conventions.md
 │   └── specificatie.md
+├── index.html
+├── js/
+│   ├── app.js
+│   ├── router.js
+│   └── ui.js
 └── example picture's/
     ├── Velora Doelen & Voortgang Dashboard.png
     ├── Velora financiële dashboard in neonstijl.png
@@ -34,7 +42,7 @@ Velora/
     └── Velora-dashboard in paarse nachtstijl.png
 ```
 
-There are currently no application source files or package manifest. Do not assume an application file layout before one is approved or established by the project work.
+The application currently contains only its HTML/CSS/JavaScript foundation. Hash-based routing is implemented in `js/router.js`; all eight routes currently display placeholder views. There is no package manifest.
 
 ## Technology and scope
 
@@ -55,7 +63,8 @@ There are currently no application source files or package manifest. Do not assu
 
 ## Code organization and safety
 
-- Separate business logic (calculations, validation, and data rules) from DOM rendering and user-interface event handling.
+- The current foundation separates app startup (`js/app.js`), hash-based route handling (`js/router.js`), DOM rendering (`js/ui.js`), and styling (`css/styles.css`).
+- Domain logic and a shared storage module do not exist yet. As features are implemented, keep business rules (calculations, validation, and data rules) in independently testable domain functions, separate from DOM rendering and user-interface event handling. Route page UI through shared storage rather than giving page rendering direct storage responsibilities.
 - Keep business rules independently testable. The specification requires at least three independently testable business rules.
 - Render user-provided content as text with `textContent`. Do not treat user input as HTML or executable JavaScript.
 - Validate user input before saving and show clear error messages in Dutch.
