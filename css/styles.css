@@ -1,0 +1,264 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --page: #090b19;
+  --sidebar: #0a0c1c;
+  --surface: #11152a;
+  --surface-raised: #171b34;
+  --border: rgba(167, 158, 238, 0.17);
+  --text: #f7f5ff;
+  --muted: #b7b6d2;
+  --quiet: #8586a6;
+  --purple: #874bfa;
+  --pink: #d34df0;
+  --sidebar-width: 264px;
+}
+
+* { box-sizing: border-box; }
+
+html { min-width: 320px; min-height: 100%; background: var(--page); }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 70% 8%, rgba(80, 46, 156, 0.12), transparent 34rem),
+    var(--page);
+}
+
+a { color: inherit; }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible {
+  outline: 2px solid #e08cff;
+  outline-offset: 3px;
+}
+
+.icon-library {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.app-shell { min-height: 100vh; }
+
+.sidebar {
+  position: fixed;
+  z-index: 5;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: var(--sidebar-width);
+  flex-direction: column;
+  overflow: hidden;
+  padding: 25px 16px 20px;
+  border-right: 1px solid rgba(168, 155, 236, 0.12);
+  background: linear-gradient(180deg, rgba(9, 11, 25, 0.97) 0%, rgba(10, 12, 29, 0.98) 66%, rgba(26, 13, 61, 0.78) 100%);
+}
+
+.sidebar::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 220px;
+  background-image: linear-gradient(180deg, #0b0d20 0%, rgba(12, 10, 35, 0.28) 52%, rgba(22, 8, 49, 0.08) 100%), url("../background pic/Paarse zonsondergang boven besneeuwde bergen.png");
+  background-position: center, 43% 56%;
+  background-size: cover;
+  content: "";
+  opacity: 0.68;
+  pointer-events: none;
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  margin: 0 12px 37px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #c44af4, #6639ed 78%);
+  box-shadow: 0 8px 26px rgba(139, 65, 245, 0.33);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.brand-name { font-size: 25px; font-weight: 730; letter-spacing: -0.8px; }
+
+.sidebar-navigation { min-height: 0; }
+
+.navigation-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.navigation-link {
+  position: relative;
+  display: flex;
+  min-height: 47px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  color: #d8d6ed;
+  font-size: 14px;
+  font-weight: 520;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.navigation-link:hover {
+  border-color: rgba(185, 143, 255, 0.13);
+  background: rgba(113, 81, 194, 0.12);
+  color: #fff;
+}
+
+.navigation-link:active { transform: scale(0.99); }
+
+.navigation-link.is-active {
+  border-color: rgba(207, 165, 255, 0.2);
+  background: linear-gradient(105deg, rgba(98, 53, 223, 0.96), rgba(169, 57, 224, 0.94));
+  box-shadow: 0 9px 24px rgba(104, 47, 219, 0.24), inset 0 1px rgba(255, 255, 255, 0.13);
+  color: #fff;
+  font-weight: 650;
+}
+
+.navigation-icon { width: 21px; height: 21px; flex: 0 0 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.65; }
+
+.sidebar-footer { margin-top: auto; padding-top: 20px; }
+
+.sidebar-footer nav { padding-top: 14px; border-top: 1px solid rgba(179, 167, 237, 0.14); }
+
+.sidebar-note { margin: 18px 12px 0; color: rgba(211, 202, 242, 0.55); font-size: 11px; letter-spacing: 0.02em; }
+
+.app-main { min-height: 100vh; margin-left: var(--sidebar-width); }
+
+.page-header {
+  position: relative;
+  display: flex;
+  min-height: 218px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  padding: 36px clamp(26px, 4vw, 58px) 40px;
+  border-bottom: 1px solid rgba(164, 151, 236, 0.13);
+  background-color: #12132b;
+  background-image: linear-gradient(90deg, rgba(10, 12, 29, 0.9) 0%, rgba(15, 13, 39, 0.7) 42%, rgba(18, 12, 40, 0.28) 100%), linear-gradient(0deg, rgba(9, 11, 25, 0.57), transparent 63%), url("../background pic/Paarse zonsondergang boven besneeuwde bergen.png");
+  background-position: center, center, center 47%;
+  background-size: cover;
+}
+
+.header-copy { position: relative; z-index: 1; padding-top: 4px; }
+
+.eyebrow { margin: 0 0 9px; color: #d0a6fb; font-size: 10px; font-weight: 730; letter-spacing: 0.18em; }
+
+.page-header h1 { margin: 0; font-size: clamp(29px, 3.2vw, 42px); font-weight: 720; letter-spacing: -1.2px; line-height: 1.12; }
+
+.page-subtitle { max-width: 620px; margin: 11px 0 0; color: #d1cde7; font-size: 15px; line-height: 1.55; }
+
+.profile-badge {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.29);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #c066f5, #7248eb);
+  box-shadow: 0 7px 24px rgba(89, 49, 184, 0.35);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.page-content { width: min(100%, 1500px); margin: 0 auto; padding: 31px clamp(22px, 3.4vw, 50px) 56px; }
+
+.placeholder-card {
+  display: flex;
+  min-height: 190px;
+  align-items: center;
+  gap: 21px;
+  padding: clamp(22px, 3vw, 35px);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  background: linear-gradient(135deg, rgba(24, 28, 54, 0.96), rgba(15, 18, 38, 0.96));
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.15), inset 0 1px rgba(255, 255, 255, 0.025);
+}
+
+.placeholder-symbol {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  place-items: center;
+  border: 1px solid rgba(194, 114, 255, 0.2);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(129, 68, 242, 0.22), rgba(202, 63, 225, 0.14));
+  color: #d684ff;
+  font-size: 25px;
+}
+
+.placeholder-card .eyebrow { margin-bottom: 7px; }
+
+.placeholder-card h2 { margin: 0; font-size: clamp(19px, 2vw, 23px); font-weight: 660; letter-spacing: -0.35px; }
+
+.placeholder-copy { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: sticky;
+    inset: 0 0 auto;
+    width: 100%;
+    height: auto;
+    padding: 12px 14px 10px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(168, 155, 236, 0.15);
+    background: rgba(9, 11, 25, 0.97);
+    backdrop-filter: blur(18px);
+  }
+
+  .sidebar::after { display: none; }
+  .sidebar-footer { display: block; margin-top: 6px; padding: 0; }
+  .sidebar-footer nav { padding-top: 0; border-top: 0; }
+  .sidebar-note { display: none; }
+  .brand { gap: 9px; margin: 0 4px 11px; }
+  .brand-mark { width: 31px; height: 31px; border-radius: 10px; font-size: 20px; }
+  .brand-name { font-size: 20px; }
+  .sidebar-navigation { overflow-x: auto; scrollbar-width: thin; }
+  .navigation-list { display: flex; width: max-content; min-width: 100%; gap: 5px; }
+  .navigation-link { min-height: 40px; gap: 8px; padding: 0 11px; border-radius: 11px; font-size: 12px; white-space: nowrap; }
+  .navigation-icon { width: 18px; height: 18px; flex-basis: 18px; }
+  .app-main { min-height: calc(100vh - 100px); margin-left: 0; }
+  .page-header { min-height: 178px; padding: 26px 21px 30px; background-position: center, center, 54% 46%; }
+  .page-header h1 { font-size: clamp(28px, 7vw, 37px); }
+  .page-subtitle { max-width: 480px; font-size: 13px; }
+  .profile-badge { width: 36px; height: 36px; flex-basis: 36px; font-size: 16px; }
+  .page-content { padding: 19px 15px 34px; }
+  .placeholder-card { min-height: 165px; gap: 15px; padding: 20px 17px; border-radius: 16px; }
+  .placeholder-symbol { width: 45px; height: 45px; flex-basis: 45px; border-radius: 14px; }
+}
+
+@media (max-width: 410px) {
+  .navigation-link { gap: 6px; padding: 0 9px; font-size: 11px; }
+  .page-header { gap: 12px; }
+  .placeholder-card { align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
