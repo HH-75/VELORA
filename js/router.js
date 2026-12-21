@@ -1,13 +1,17 @@
 import { renderRoute } from "./ui.js";
+import { renderDashboard } from "./pages/dashboard.js";
+import { renderTasks } from "./pages/tasks.js";
+import { renderNotes } from "./pages/notes.js";
+import { renderFinances } from "./pages/finances.js";
 
-const routes = {
+export const routes = {
   dashboard: {
     title: "Dashboard",
     subtitle: "Een rustig overzicht van je dagelijkse planning.",
     symbol: "✦"
   },
   tasks: {
-    title: "Taken & Planning",
+    title: "Taken",
     subtitle: "Een plek voor je taken en planning.",
     symbol: "✓"
   },
@@ -20,31 +24,11 @@ const routes = {
     title: "Financiën",
     subtitle: "Een overzicht van je financiële planning.",
     symbol: "€"
-  },
-  goals: {
-    title: "Doelen & Voortgang",
-    subtitle: "Je doelen en voortgang op één plek.",
-    symbol: "◎"
-  },
-  calendar: {
-    title: "Kalender",
-    subtitle: "Je planning overzichtelijk op de kalender.",
-    symbol: "▦"
-  },
-  statistics: {
-    title: "Statistieken",
-    subtitle: "Een overzicht van je voortgang.",
-    symbol: "▥"
-  },
-  settings: {
-    title: "Instellingen",
-    subtitle: "Voorkeuren voor Velora.",
-    symbol: "⚙"
   }
 };
 
-function getRouteKey() {
-  const routeKey = window.location.hash.replace(/^#\/?/, "");
+export function getRouteKey(hash = "") {
+  const routeKey = hash.replace(/^#\/?/, "");
   return Object.hasOwn(routes, routeKey) ? routeKey : "dashboard";
 }
 
@@ -61,17 +45,37 @@ function updateNavigation(activeRoute) {
   });
 }
 
-function renderCurrentRoute() {
-  const routeKey = getRouteKey();
+function renderCurrentRoute(state, persistState) {
+  const routeKey = getRouteKey(window.location.hash);
   updateNavigation(routeKey);
-  renderRoute(routes[routeKey]);
+  if (routeKey === "dashboard") {
+    renderRoute(routes.dashboard);
+    renderDashboard(state, persistState);
+  } else if (routeKey === "tasks") {
+    renderRoute(routes.tasks);
+    renderTasks(state, persistState);
+  } else if (routeKey === "notes") {
+    renderRoute(routes.notes);
+    renderNotes(state, persistState);
+  } else if (routeKey === "finances") {
+    renderRoute(routes.finances);
+    renderFinances(state, persistState);
+  } else {
+    renderRoute(routes[routeKey]);
+  }
 }
 
-export function initializeRouter() {
+export function initializeRouter({ state, saveState }) {
+  let currentState = state;
+  const persistState = (nextState) => {
+    saveState(nextState);
+    currentState = nextState;
+  };
+
   if (!window.location.hash) {
     window.history.replaceState(null, "", "#/dashboard");
   }
 
-  window.addEventListener("hashchange", renderCurrentRoute);
-  renderCurrentRoute();
+  window.addEventListener("hashchange", () => renderCurrentRoute(currentState, persistState));
+  renderCurrentRoute(currentState, persistState);
 }

@@ -2,86 +2,98 @@
 
 ## Purpose and source of truth
 
-Velora is a personal life-planning web application for tasks and planning, notes, finances, goals, calendar appointments, statistics, and settings. The finalized functional and visual requirements are in [`docs/specificatie.md`](docs/specificatie.md), version 1.4. Read it before planning or changing the application. The eight screenshots in `example picture's/` are the visual references. Use the existing landscape image in `background pic/` as specified.
+Velora is a Dutch-language personal productivity application with four user-facing sections: Dashboard, Tasks, Notes, and Finances. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 2.0. Accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
-Do not invent features or change, reinterpret, or remove requirements from the specification without the project owner's approval. Do not modify the specification without approval.
+The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
 ## Current project structure
 
-The current project structure is:
-
 ```text
-Velora/
-├── .git/                                      # Git repository metadata
+Velora/ (Git metadata omitted)
 ├── .gitignore
 ├── AGENTS.md
-├── Velora-logo.png
-├── background pic/
-│   └── Paarse zonsondergang boven besneeuwde bergen.png
+├── README.md
+├── index.html
 ├── css/
 │   └── styles.css
 ├── docs/
-│   ├── beslissingen/
-│   │   ├── 0001-technology-and-architecture.md
-│   │   ├── 0002-local-data-storage.md
-│   │   └── 0003-language-and-project-conventions.md
-│   └── specificatie.md
-├── index.html
+│   ├── specificatie.md
+│   └── beslissingen/
+│       ├── 0001-technology-and-architecture.md
+│       ├── 0002-local-data-storage.md
+│       ├── 0003-language-and-project-conventions.md
+│       ├── 0004-task-completion-history.md
+│       └── 0005-reduced-project-scope.md
+├── images/
+│   ├── Velora-logo.png
+│   ├── background pic/
+│   │   └── Paarse zonsondergang boven besneeuwde bergen.png
+│   └── example picture's/ (eight supplied reference screenshots)
 ├── js/
 │   ├── app.js
 │   ├── router.js
-│   └── ui.js
-└── example picture's/
-    ├── Velora Doelen & Voortgang Dashboard.png
-    ├── Velora financiële dashboard in neonstijl.png
-    ├── Velora Instellingen in neonpaars.png
-    ├── Velora kalender in paarse bergzonsondergang.png
-    ├── Velora Notities in paarse schemering.png
-    ├── Velora Statistieken Dashboard.png
-    ├── Velora Taken en Planning Dashboard.png
-    └── Velora-dashboard in paarse nachtstijl.png
+│   ├── storage.js
+│   ├── ui.js
+│   ├── data/
+│   │   └── sampleData.js
+│   ├── domain/
+│   │   ├── dashboard.js
+│   │   ├── dates.js
+│   │   ├── finances.js
+│   │   ├── goals.js
+│   │   ├── notes.js
+│   │   ├── statistics.js
+│   │   └── tasks.js
+│   └── pages/
+│       ├── dashboard.js
+│       ├── finances.js
+│       ├── notes.js
+│       └── tasks.js
+└── tests/
+    ├── calculations.test.js
+    ├── dashboard.test.js
+    ├── finances.test.js
+    ├── notes.test.js
+    ├── router.test.js
+    ├── statistics.test.js
+    ├── storage.test.js
+    └── tasks.test.js
 ```
 
-The application currently contains only its HTML/CSS/JavaScript foundation. Hash-based routing is implemented in `js/router.js`; all eight routes currently display placeholder views. There is no package manifest.
+The app has four hash-based routes. Dashboard, Tasks, Notes, and Finances are implemented. The repository has no package manifest or build step. Some domain modules and sample fields remain from the earlier wider scope; do not expose them as new user-facing requirements.
 
-## Technology and scope
+## Technology, language, and scope
 
-- Build the application with semantic HTML, CSS, and vanilla JavaScript.
-- Store application data in browser `localStorage` only.
-- Do not add a backend, remote database, user accounts, bank integrations, or cloud synchronization.
-- Avoid external dependencies and do not install packages without explicit approval.
-- Keep the implementation understandable and realistic for a student portfolio.
-- Preserve the eight specified pages and implement only features established by the specification.
+- Use semantic HTML, CSS, and vanilla JavaScript. Do not add a framework or dependency; install packages only with explicit project-owner approval.
+- Store application data in browser `localStorage` only. Do not add a backend, accounts, remote database, bank integration, or cloud sync.
+- Keep all interface labels, instructions, validation messages, empty states, and generated user-facing text in Dutch. User-entered content may be in any language.
+- Keep documentation, code, identifiers, filenames, and comments in English.
+- Preserve the dark navy, purple, and magenta design and the existing images.
+- The Dashboard derives task, productivity, financial, and goal summaries from shared state. Tasks, Notes, and Finances each provide CRUD through their page module and domain logic.
+- Keep recurrence, appointments, budget management, goal CRUD, and removed pages out of user-facing scope unless the specification is explicitly approved to change.
 
-## Language and project conventions
+## Architecture and safety
 
-- The application UI is Dutch and has no language preference.
-- Write technical documentation in English.
-- Use English for source code, identifiers, filenames, and comments.
-- Follow the existing specification for data behavior, date and time formats, visual design, and interaction scope.
-- Keep names descriptive and consistent; prefer small, readable units of behavior over large coupled sections.
+- Keep domain/business logic separate from DOM rendering and storage access. Keep modules small and understandable for the student.
+- Preserve hash navigation in `js/router.js`; page modules receive application state and the save callback rather than owning persistence.
+- Render user-entered content as text with `textContent`. Never use `innerHTML` for user-controlled content.
+- Validate task, note, and transaction input before saving and display clear Dutch errors.
+- Store transaction values as positive integer cents and derive balances from stored transactions.
+- Store task completion and reopening as separate events; reopening must not delete earlier completion history.
+- Load removable sample data on first launch and do not reload it automatically after records are deleted.
+- Validate stored state and individual records. On malformed data or storage failure, report the error and do not silently overwrite the saved data.
 
-## Code organization and safety
+## Testing and course readiness
 
-- The current foundation separates app startup (`js/app.js`), hash-based route handling (`js/router.js`), DOM rendering (`js/ui.js`), and styling (`css/styles.css`).
-- Domain logic and a shared storage module do not exist yet. As features are implemented, keep business rules (calculations, validation, and data rules) in independently testable domain functions, separate from DOM rendering and user-interface event handling. Route page UI through shared storage rather than giving page rendering direct storage responsibilities.
-- Keep business rules independently testable. The specification requires at least three independently testable business rules.
-- Render user-provided content as text with `textContent`. Do not treat user input as HTML or executable JavaScript.
-- Validate user input before saving and show clear error messages in Dutch.
-- Handle unavailable or invalid `localStorage` gracefully. Storage failures or malformed data must not crash the application; communicate the issue clearly and preserve the current screen where possible.
-- Keep shared records consistent across pages. Do not duplicate tasks or appointments when presenting them in multiple views.
+- Maintain automated coverage for at least three independent business rules.
+- Run the built-in tests with `node --test tests/*.test.js`; do not install packages for testing.
+- Run JavaScript syntax checks and `git diff --check` for relevant changes.
+- Add or update tests for business rules, CRUD, persistence, validation, empty states, and storage failure behavior as features change.
+- Manual checks in Chrome, Firefox, and on a real phone remain necessary before course evaluation. Record results; automated tests do not replace them.
+- Keep README.md's implementation status and standout-feature description accurate. Disclose AI assistance and do not claim unperformed checks.
 
-## Testing expectations
+## Git workflow and restrictions
 
-Test against the acceptance criteria and edge cases in `docs/specificatie.md`. Include tests for at least three business rules, such as money calculations, goal progress, and recurring-task occurrence behavior. Also verify persistence, validation, safe text rendering, local date/time behavior, and storage failure handling. Manually check essential flows at representative desktop and mobile widths and in at least two browsers.
+Before committing, inspect the working tree and complete diff, run relevant checks, then inspect status and diff again. Commit only intended changes and never discard or overwrite unrelated user work.
 
-## Git workflow
-
-Before committing, inspect the working tree and the complete diff so unrelated or user-owned changes are not included. Run the relevant tests and checks, then inspect the resulting status and diff again. Commit only the intended changes after the checks pass. Never discard or overwrite unrelated existing changes.
-
-## Restrictions
-
-- Do not invent features or make significant product decisions on the owner's behalf.
-- Do not modify `docs/specificatie.md` without approval.
-- Do not add a Help page, backend, accounts, cloud sync, bank connection, time tracking, complex rich-text editor, or other out-of-scope feature.
-- Do not replace or supplement the provided landscape image with an image from another source.
+Do not add unapproved features, modify `docs/specificatie.md` without approval, replace or supplement the provided imagery, or change the visual identity.
