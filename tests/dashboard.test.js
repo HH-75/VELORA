@@ -41,19 +41,34 @@ test("Dashboard UI provides an upcoming-task empty state and no budget status", 
   assert.doesNotMatch(source, /budget|Budget/);
 });
 
-test("weekly productivity uses the configured local week boundary", () => {
-  const state = {
+test("weekly productivity always uses Monday through Sunday, regardless of stored setting", () => {
+  const sundayState = {
     tasks: [
       { id: "sunday", title: "Zondag", dueDate: "2026-12-20", recurrence: "none" },
       { id: "monday", title: "Maandag", dueDate: "2026-12-21", recurrence: "none" }
     ],
     taskEvents: [{ id: "e1", taskOccurrenceId: "sunday::2026-12-20", action: "completed", timestamp: "2026-12-20T09:00:00.000Z", localDate: "2026-12-20" }],
-    appointments: [], transactions: [], budgets: [], goals: [], settings: { firstDayOfWeek: 1 }
+    appointments: [], transactions: [], budgets: [], goals: [], settings: { firstDayOfWeek: 0 }
   };
-  const data = getDashboardData(state, new Date(2026, 11, 20, 10));
-  assert.equal(data.productivity.due, 1);
-  assert.equal(data.productivity.completed, 1);
-  assert.equal(data.productivity.percentage, 100);
+  const sundayData = getDashboardData(sundayState, new Date(2026, 11, 20, 10));
+  assert.deepEqual(sundayData.week, { start: "2026-12-14", end: "2026-12-20" });
+  assert.equal(sundayData.productivity.due, 1);
+  assert.equal(sundayData.productivity.completed, 1);
+  assert.equal(sundayData.productivity.percentage, 100);
+
+  const mondayState = {
+    ...sundayState,
+    tasks: [
+      { id: "monday", title: "Maandag", dueDate: "2026-12-21", recurrence: "none" },
+      { id: "sunday", title: "Zondag", dueDate: "2026-12-27", recurrence: "none" }
+    ],
+    taskEvents: [{ id: "e2", taskOccurrenceId: "monday::2026-12-21", action: "completed", timestamp: "2026-12-21T09:00:00.000Z", localDate: "2026-12-21" }]
+  };
+  const mondayData = getDashboardData(mondayState, new Date(2026, 11, 21, 10));
+  assert.deepEqual(mondayData.week, { start: "2026-12-21", end: "2026-12-27" });
+  assert.equal(mondayData.productivity.due, 2);
+  assert.equal(mondayData.productivity.completed, 1);
+  assert.equal(mondayData.productivity.percentage, 50);
 });
 
 test("Dashboard task summaries reflect tasks and events from shared state", () => {

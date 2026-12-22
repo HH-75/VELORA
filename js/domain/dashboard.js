@@ -8,7 +8,7 @@ export function getDashboardData(state, now = new Date()) {
   const today = toLocalDateKey(now);
   const yesterday = addLocalDays(today, -1);
   const nextSix = addLocalDays(today, 6);
-  const week = getWeekRange(today, state.settings.firstDayOfWeek);
+  const week = getWeekRange(today);
   const todayOccurrences = getTaskOccurrences(state.tasks, today, today).map((item) => ({ ...item, completed: getOccurrenceState(item.occurrenceId, state.taskEvents) }));
   const overdueOccurrences = state.tasks.filter((task) => task.dueDate <= yesterday)
     .flatMap((task) => getTaskOccurrences([task], task.dueDate, yesterday))
