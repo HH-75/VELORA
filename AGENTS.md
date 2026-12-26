@@ -19,6 +19,7 @@ Velora/ (Git metadata omitted)
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
+│   ├── worklog.md
 │   └── beslissingen/
 │       ├── 0001-technology-and-architecture.md
 │       ├── 0002-local-data-storage.md
@@ -28,6 +29,8 @@ Velora/ (Git metadata omitted)
 │       └── 0006-expanded-application-scope.md
 ├── images/
 │   ├── Velora-logo.png
+│   ├── Velora-logo1.png
+│   ├── Velora-app-icon.png
 │   ├── background pic/
 │   │   └── Paarse zonsondergang boven besneeuwde bergen.png
 │   └── example picture's/ (eight supplied reference screenshots)

@@ -111,6 +111,61 @@ function migrateV1State(value) {
   return { ...value, schemaVersion: 2, notes: value.notes ?? [], settings };
 }
 
+function storageFailure(error, action) {
+  const cause = error instanceof Error ? error : new Error(String(error));
+  if (cause.name === "SecurityError") {
+    let fileProtocol = false;
+    try {
+      fileProtocol = globalThis.location?.protocol === "file:";
+    } catch {
+      fileProtocol = false;
+    }
+    const guidance = fileProtocol
+      ? "Velora is geopend via file://. Start de app via een lokale HTTP-server, bijvoorbeeld http://localhost."
+      : "Controleer of browseropslag voor deze pagina is toegestaan en open Velora zo nodig via een lokale HTTP-server.";
+    return new Error(`Browseropslag is geblokkeerd. ${guidance} Je bestaande gegevens zijn niet overschreven.`, { cause });
+  }
+  if (cause.name === "QuotaExceededError") {
+    return new Error(`Browseropslag is vol; Velora kon de gegevens niet ${action}. Maak ruimte vrij in de browseropslag en probeer opnieuw. Je bestaande gegevens zijn niet overschreven.`, { cause });
+  }
+  const detail = cause.message ? ` De browser gaf: ${cause.message}` : "";
+  return new Error(`Velora kon de lokale gegevens niet ${action}.${detail} Je bestaande gegevens zijn niet overschreven.`, { cause });
+}
+
+function resolveStorage(storage) {
+  try {
+    const resolved = storage ?? globalThis.localStorage;
+    if (!resolved) throw new Error("Browseropslag is niet beschikbaar.");
+    return resolved;
+  } catch (error) {
+    throw storageFailure(error, "openen");
+  }
+}
+
+function readStorageValue(storage, key) {
+  try {
+    return storage.getItem(key);
+  } catch (error) {
+    throw storageFailure(error, "lezen");
+  }
+}
+
+function writeStorageValue(storage, key, value, action) {
+  try {
+    storage.setItem(key, value);
+  } catch (error) {
+    throw storageFailure(error, action);
+  }
+}
+
+function parseStoredJson(value) {
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    throw new Error("De opgeslagen Velora-gegevens bevatten ongeldige JSON. De bestaande inhoud is behouden; herstel deze via Instellingen als je een reservekopie hebt.", { cause: error });
+  }
+}
+
 function parseImportedState(input) {
   let parsed;
   try {
@@ -127,38 +182,42 @@ function parseImportedState(input) {
   throw new Error("Het gekozen bestand bevat geen geldige Velora-gegevens.");
 }
 
-export function createStorage(storage = globalThis.localStorage) {
+export function createStorage(storage) {
   return {
     load(now = new Date()) {
-      try {
-        const saved = storage.getItem(STORAGE_KEY);
-        if (saved !== null) {
-          const parsed = JSON.parse(saved);
-          if (!isValidState(parsed, 2)) throw new Error("De opgeslagen Velora-gegevens hebben een ongeldig formaat.");
-          return parsed;
+      const localStorage = resolveStorage(storage);
+      const saved = readStorageValue(localStorage, STORAGE_KEY);
+      if (saved !== null) {
+        const parsed = parseStoredJson(saved);
+        if (!isValidState(parsed, 2)) {
+          throw new Error("De opgeslagen Velora-gegevens hebben een ongeldige of niet-ondersteunde structuur. Er is niets overschreven; herstel een geldige reservekopie via Instellingen.");
         }
-
-        const legacySaved = storage.getItem(LEGACY_STORAGE_KEY);
-        const source = legacySaved === null ? createSampleState(now) : JSON.parse(legacySaved);
-        if (legacySaved !== null && !isValidState(source, 1)) {
-          throw new Error("De opgeslagen Velora-gegevens hebben een ongeldig formaat.");
-        }
-
-        const migrated = migrateV1State(source);
-        if (!isValidState(migrated, 2)) throw new Error("De gemigreerde Velora-gegevens zijn ongeldig.");
-        storage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-        return migrated;
-      } catch (error) {
-        throw new Error("Velora kan de lokale gegevens niet veilig laden of opslaan. Je gegevens zijn niet overschreven.", { cause: error });
+        return parsed;
       }
+
+      const legacySaved = readStorageValue(localStorage, LEGACY_STORAGE_KEY);
+      const source = legacySaved === null ? createSampleState(now) : parseStoredJson(legacySaved);
+      if (legacySaved !== null && !isValidState(source, 1)) {
+        throw new Error("De bestaande Velora-gegevens zijn ongeldig en konden niet worden gemigreerd. De oude lokale kopie is behouden.");
+      }
+
+      const migrated = migrateV1State(source);
+      if (!isValidState(migrated, 2)) {
+        throw new Error("De gemigreerde Velora-gegevens zijn ongeldig. De oude lokale kopie is behouden.");
+      }
+      writeStorageValue(
+        localStorage,
+        STORAGE_KEY,
+        JSON.stringify(migrated),
+        legacySaved === null ? "initialiseren" : "migreren"
+      );
+      return migrated;
     },
     save(state) {
-      try {
-        if (!isValidState(state, 2)) throw new Error("Ongeldige gegevensstructuur.");
-        storage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (error) {
-        throw new Error("Wijzigingen konden niet lokaal worden opgeslagen.", { cause: error });
+      if (!isValidState(state, 2)) {
+        throw new Error("Wijzigingen zijn niet opgeslagen omdat de gegevens een ongeldige structuur hebben.");
       }
+      writeStorageValue(resolveStorage(storage), STORAGE_KEY, JSON.stringify(state), "opslaan");
     },
     parseImport(input) {
       return parseImportedState(input);
@@ -168,9 +227,12 @@ export function createStorage(storage = globalThis.localStorage) {
       this.save(emptyState);
       let cleanupError = null;
       try {
-        storage.removeItem(LEGACY_STORAGE_KEY);
+        resolveStorage(storage).removeItem(LEGACY_STORAGE_KEY);
       } catch (error) {
-        cleanupError = new Error("De nieuwe lege gegevens zijn opgeslagen, maar de oude lokale kopie kon niet worden verwijderd.", { cause: error });
+        cleanupError = new Error(
+          `De nieuwe lege gegevens zijn opgeslagen, maar de oude lokale kopie kon niet worden verwijderd. ${error.message}`,
+          { cause: error }
+        );
       }
       return { state: emptyState, cleanupError };
     }

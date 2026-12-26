@@ -30,3 +30,14 @@ test("unimplemented destinations use the shared safe placeholder", async () => {
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
 });
+
+test("the selected brand logo and square app icon are wired without distorting the logo", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../css/styles.css", import.meta.url), "utf8");
+  assert.match(html, /href="images\/Velora-app-icon\.png"/);
+  assert.match(html, /src="images\/Velora-logo\.png" alt="Velora" width="2172" height="724"/);
+  assert.match(css, /\.logo\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s);
+  assert.match(css, /\.brand\s*\{[^}]*width:\s*min\(100%,\s*225px\)/s);
+  assert.match(css, /\.brand\s*\{\s*width:\s*min\(190px,\s*55vw\)/s);
+  assert.doesNotMatch(html, /brand-mark|brand-name/);
+});

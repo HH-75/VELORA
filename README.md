@@ -10,7 +10,7 @@ Velora is a Dutch-language personal productivity application built with semantic
 - **Finances:** Create, view, edit, and delete income and expense transactions. Positive amounts are stored as integer cents; the section derives income, expenses, and balance from transactions.
 - **Settings:** Configure date and time formats, calendar week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
-The app exposes all nine approved sections through hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics currently show placeholders. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided logo, reference screenshots, and mountain background are in `images/`.
+The app exposes all nine approved sections through hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics currently show placeholders. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
 
 ## Approved expansion target
 
@@ -63,6 +63,7 @@ Velora/
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
+│   ├── worklog.md
 │   └── beslissingen/
 │       ├── 0001-technology-and-architecture.md
 │       ├── 0002-local-data-storage.md
@@ -72,6 +73,8 @@ Velora/
 │       └── 0006-expanded-application-scope.md
 ├── images/
 │   ├── Velora-logo.png
+│   ├── Velora-logo1.png
+│   ├── Velora-app-icon.png
 │   ├── background pic/
 │   │   └── Paarse zonsondergang boven besneeuwde bergen.png
 │   └── example picture's/

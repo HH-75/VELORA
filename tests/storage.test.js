@@ -103,7 +103,7 @@ test("v1 migration preserves every existing record and completion event", () => 
   assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
 });
 
-test("failed migration writes leave the original v1 data unchanged", () => {
+test("failed migration writes identify the cause and leave the original v1 data unchanged", () => {
   const legacy = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
   const backing = fakeStorage(null, legacy);
   const failingStorage = createStorage({
@@ -115,7 +115,7 @@ test("failed migration writes leave the original v1 data unchanged", () => {
     removeItem(key) { backing.removeItem(key); }
   });
 
-  assert.throws(() => failingStorage.load(), /kan de lokale gegevens niet veilig laden/);
+  assert.throws(() => failingStorage.load(), /migreren.*quota exceeded/);
   assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
   assert.equal(backing.read(STORAGE_KEY), null);
 });
@@ -123,7 +123,7 @@ test("failed migration writes leave the original v1 data unchanged", () => {
 test("malformed stored JSON is reported and not overwritten", () => {
   const backing = fakeStorage("{bad json");
   const storage = createStorage(backing);
-  assert.throws(() => storage.load(), /kan de lokale gegevens niet veilig laden/);
+  assert.throws(() => storage.load(), /ongeldige JSON/);
   assert.equal(backing.read(), "{bad json");
 });
 
@@ -140,7 +140,7 @@ test("malformed individual records are rejected without changing valid saved rec
   for (const invalidState of cases) {
     const saved = JSON.stringify(invalidState);
     backing.setItem(STORAGE_KEY, saved);
-    assert.throws(() => createStorage(backing).load(), /kan de lokale gegevens niet veilig laden/);
+    assert.throws(() => createStorage(backing).load(), /ongeldige of niet-ondersteunde structuur/);
     assert.equal(backing.read(), saved);
     assert.equal(JSON.parse(backing.read()).tasks[0].id, state.tasks[0].id);
   }
@@ -155,7 +155,7 @@ test("a failed save leaves the previously stored valid data unchanged", () => {
     setItem() { throw new Error("quota exceeded"); }
   });
 
-  assert.throws(() => failingStorage.save({ ...state, notes: [] }), /Wijzigingen konden niet lokaal worden opgeslagen/);
+  assert.throws(() => failingStorage.save({ ...state, notes: [] }), /opslaan.*quota exceeded/);
   assert.equal(backing.read(), saved);
 });
 
@@ -166,8 +166,53 @@ test("a failed first-launch sample write is reported instead of returning unsave
     setItem() { writeAttempts += 1; throw new Error("storage unavailable"); }
   });
 
-  assert.throws(() => storage.load(new Date(2026, 11, 20)), /kan de lokale gegevens niet veilig laden/);
+  assert.throws(() => storage.load(new Date(2026, 11, 20)), /initialiseren.*storage unavailable/);
   assert.equal(writeAttempts, 1);
+});
+
+test("restricted browser storage reports a security-specific error without overwriting data", () => {
+  const saved = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
+  const backing = fakeStorage(saved);
+  const storage = createStorage({
+    getItem() { throw new DOMException("Access denied", "SecurityError"); },
+    setItem(key, value) { backing.setItem(key, value); }
+  });
+
+  assert.throws(() => storage.load(), (error) => {
+    assert.match(error.message, /Browseropslag is geblokkeerd/);
+    assert.match(error.message, /lokale HTTP-server/);
+    assert.equal(error.cause.name, "SecurityError");
+    return true;
+  });
+  assert.equal(backing.read(), saved);
+});
+
+test("a localStorage property getter failure is caught by load instead of escaping initialization", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() { throw new DOMException("Access denied", "SecurityError"); }
+  });
+
+  try {
+    assert.throws(() => createStorage().load(), /Browseropslag is geblokkeerd/);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  }
+});
+
+test("storage quota errors explain the failure and preserve previously saved data", () => {
+  const backing = fakeStorage();
+  const state = createStorage(backing).load(new Date(2026, 11, 20));
+  const saved = backing.read();
+  const fullStorage = createStorage({
+    getItem(key) { return backing.getItem(key); },
+    setItem() { throw new DOMException("Storage is full", "QuotaExceededError"); }
+  });
+
+  assert.throws(() => fullStorage.save({ ...state, notes: [] }), /Browseropslag is vol/);
+  assert.equal(backing.read(), saved);
 });
 
 test("imports validate v1 and v2 state without writing before explicit replacement", () => {
@@ -241,5 +286,5 @@ test("created and completed tasks persist through storage reload", () => {
 
 test("unavailable storage is reported as a recoverable error", () => {
   const storage = createStorage({ getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } });
-  assert.throws(() => storage.load(), /kan de lokale gegevens niet veilig laden/);
+  assert.throws(() => storage.load(), /lokale gegevens niet lezen.*blocked/);
 });
