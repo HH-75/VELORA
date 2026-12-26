@@ -2,6 +2,7 @@ import { getDashboardData } from "../domain/dashboard.js";
 import { appendOccurrenceEvent } from "../domain/tasks.js";
 import { formatLocalDate, formatLocalTime } from "../domain/dates.js";
 import { formatEuro } from "../domain/finances.js";
+import { createEmptyState, createErrorState } from "../ui.js";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -17,7 +18,7 @@ function card(title, className = "") {
 }
 
 function emptyMessage(message) {
-  return element("p", "dashboard-empty", message);
+  return createEmptyState(message, "dashboard-empty");
 }
 
 function renderTaskList(container, tasks, state, onChange, emptyText) {
@@ -156,7 +157,5 @@ export function renderDashboard(state, saveState, now = new Date()) {
 }
 
 function showStorageError(content) {
-  const error = element("p", "dashboard-error", "Opslaan is niet gelukt. Je huidige overzicht blijft zichtbaar.");
-  error.setAttribute("role", "alert");
-  content.prepend(error);
+  content.prepend(createErrorState("Opslaan is niet gelukt. Je huidige overzicht blijft zichtbaar.", "dashboard-error"));
 }

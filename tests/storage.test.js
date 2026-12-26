@@ -1,15 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStorage, STORAGE_KEY } from "../js/storage.js";
+import { createStorage, LEGACY_STORAGE_KEY, STORAGE_KEY } from "../js/storage.js";
+import { createSampleState } from "../js/data/sampleData.js";
 import { appendOccurrenceEvent, createTask, getTaskOccurrenceId } from "../js/domain/tasks.js";
 import { createTransaction } from "../js/domain/finances.js";
 
-function fakeStorage(initial = null) {
-  let value = initial;
+function fakeStorage(initial = null, legacy = null) {
+  const values = new Map();
+  if (initial !== null) values.set(STORAGE_KEY, initial);
+  if (legacy !== null) values.set(LEGACY_STORAGE_KEY, legacy);
   return {
-    getItem() { return value; },
-    setItem(key, next) { assert.equal(key, STORAGE_KEY); value = next; },
-    read() { return value; }
+    getItem(key) { return values.get(key) ?? null; },
+    setItem(key, next) {
+      assert.ok([STORAGE_KEY, LEGACY_STORAGE_KEY].includes(key));
+      values.set(key, next);
+    },
+    removeItem(key) { values.delete(key); },
+    read(key = STORAGE_KEY) { return values.get(key) ?? null; }
   };
 }
 
@@ -17,6 +24,7 @@ test("sample data is initialized once and is not restored after its records are 
   const backing = fakeStorage();
   const storage = createStorage(backing);
   const first = storage.load(new Date(2026, 11, 20));
+  assert.equal(first.schemaVersion, 2);
   assert.equal(first.sampleDataLoaded, true);
   first.tasks = [];
   first.notes = [];
@@ -55,15 +63,61 @@ test("income and expense transactions persist as integer cents", () => {
 });
 
 test("older valid stored state without notes loads with an empty notes collection", () => {
-  const backing = fakeStorage();
-  const firstStorage = createStorage(backing);
-  const state = firstStorage.load(new Date(2026, 11, 20));
+  const state = createSampleState(new Date(2026, 11, 20));
   delete state.notes;
-  backing.setItem(STORAGE_KEY, JSON.stringify(state));
-
+  const legacy = JSON.stringify(state);
+  const backing = fakeStorage(null, legacy);
   const restored = createStorage(backing).load();
   assert.deepEqual(restored.notes, []);
   assert.equal(restored.tasks.length, state.tasks.length);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+  assert.equal(JSON.parse(backing.read()).schemaVersion, 2);
+});
+
+test("v1 migration preserves every existing record and completion event", () => {
+  const state = createSampleState(new Date(2026, 11, 20));
+  state.taskEvents = [{
+    id: "history-1",
+    taskOccurrenceId: "sample-task-today::2026-12-20",
+    action: "completed",
+    timestamp: "2026-12-20T09:00:00.000Z",
+    localDate: "2026-12-20"
+  }];
+  const legacy = JSON.stringify(state);
+  const backing = fakeStorage(null, legacy);
+
+  const migrated = createStorage(backing).load();
+
+  assert.equal(migrated.schemaVersion, 2);
+  assert.deepEqual(migrated.tasks, state.tasks);
+  assert.deepEqual(migrated.taskEvents, state.taskEvents);
+  assert.deepEqual(migrated.appointments, state.appointments);
+  assert.deepEqual(migrated.transactions, state.transactions);
+  assert.deepEqual(migrated.budgets, state.budgets);
+  assert.deepEqual(migrated.goals, state.goals);
+  assert.deepEqual(migrated.notes, state.notes);
+  assert.equal(migrated.sampleDataLoaded, state.sampleDataLoaded);
+  assert.equal(migrated.settings.dateFormat, state.settings.dateFormat);
+  assert.equal(migrated.settings.timeFormat, state.settings.timeFormat);
+  assert.equal(migrated.settings.density, "comfortable");
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+});
+
+test("failed migration writes leave the original v1 data unchanged", () => {
+  const legacy = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
+  const backing = fakeStorage(null, legacy);
+  const failingStorage = createStorage({
+    getItem(key) { return backing.getItem(key); },
+    setItem(key, value) {
+      if (key === STORAGE_KEY) throw new Error("quota exceeded");
+      backing.setItem(key, value);
+    },
+    removeItem(key) { backing.removeItem(key); }
+  });
+
+  assert.throws(() => failingStorage.load(), /kan de lokale gegevens niet veilig laden/);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+  assert.equal(backing.read(STORAGE_KEY), null);
 });
 
 test("malformed stored JSON is reported and not overwritten", () => {
@@ -114,6 +168,55 @@ test("a failed first-launch sample write is reported instead of returning unsave
 
   assert.throws(() => storage.load(new Date(2026, 11, 20)), /kan de lokale gegevens niet veilig laden/);
   assert.equal(writeAttempts, 1);
+});
+
+test("imports validate v1 and v2 state without writing before explicit replacement", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const currentState = storage.load(new Date(2026, 11, 20));
+  const currentValue = backing.read();
+  const legacy = createSampleState(new Date(2026, 11, 21));
+
+  const imported = storage.parseImport(JSON.stringify(legacy));
+  assert.equal(imported.schemaVersion, 2);
+  assert.equal(imported.tasks[0].dueDate, "2026-12-21");
+  assert.equal(backing.read(), currentValue);
+  assert.deepEqual(storage.parseImport(JSON.stringify(currentState)), currentState);
+  assert.throws(() => storage.parseImport("{broken"), /geldige JSON/);
+  assert.throws(() => storage.parseImport(JSON.stringify({ schemaVersion: 99 })), /geldige Velora-gegevens/);
+  assert.equal(backing.read(), currentValue);
+});
+
+test("clearing data persists an empty state and prevents sample reload", () => {
+  const legacy = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
+  const backing = fakeStorage(null, legacy);
+  const storage = createStorage(backing);
+
+  const result = storage.clear();
+
+  assert.equal(result.state.schemaVersion, 2);
+  assert.equal(result.state.sampleDataLoaded, true);
+  assert.deepEqual(result.state.tasks, []);
+  assert.equal(result.cleanupError, null);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), null);
+  assert.deepEqual(storage.load().tasks, []);
+});
+
+test("legacy cleanup failure reports the error after persisting the empty state", () => {
+  const legacy = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
+  const backing = fakeStorage(null, legacy);
+  const storage = createStorage({
+    getItem(key) { return backing.getItem(key); },
+    setItem(key, value) { backing.setItem(key, value); },
+    removeItem() { throw new Error("storage unavailable"); }
+  });
+
+  const result = storage.clear();
+
+  assert.deepEqual(result.state.tasks, []);
+  assert.match(result.cleanupError.message, /oude lokale kopie kon niet worden verwijderd/);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+  assert.deepEqual(storage.load().tasks, []);
 });
 
 test("created and completed tasks persist through storage reload", () => {

@@ -3,22 +3,30 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getRouteKey, routes } from "../js/router.js";
 
-test("the route table contains only the four reduced sections", () => {
-  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances"]);
+test("the route table contains all nine approved sections in navigation order", () => {
+  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "calendar", "notes", "finances", "budgets", "goals", "statistics", "settings"]);
 });
 
 test("valid route hashes resolve and unknown hashes fall back to Dashboard", () => {
-  assert.equal(getRouteKey("#/dashboard"), "dashboard");
-  assert.equal(getRouteKey("#/tasks"), "tasks");
-  assert.equal(getRouteKey("#/notes"), "notes");
-  assert.equal(getRouteKey("#/finances"), "finances");
+  for (const routeKey of Object.keys(routes)) {
+    assert.equal(getRouteKey("#/" + routeKey), routeKey);
+  }
   assert.equal(getRouteKey("#/unknown"), "dashboard");
   assert.equal(getRouteKey(""), "dashboard");
 });
 
-test("sidebar links match the four routes and exclude removed sections", async () => {
+test("sidebar links match every approved route and the mobile menu controls the navigation panel", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const routeKeys = [...html.matchAll(/data-route="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(routeKeys, ["dashboard", "tasks", "notes", "finances"]);
-  assert.doesNotMatch(html, /href="#\/(goals|calendar|statistics|settings)"/);
+  assert.deepEqual(routeKeys, Object.keys(routes));
+  assert.match(html, /aria-controls="navigation-panel"/);
+  assert.match(html, /id="navigation-panel"/);
+  assert.match(html, /class="skip-link" href="#page-content"/);
+});
+
+test("unimplemented destinations use the shared safe placeholder", async () => {
+  const source = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
+  assert.match(source, /Deze sectie is nog niet beschikbaar/);
+  assert.match(source, /textContent/);
+  assert.doesNotMatch(source, /innerHTML/);
 });

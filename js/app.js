@@ -1,5 +1,9 @@
 import { createStorage } from "./storage.js";
 import { initializeRouter } from "./router.js";
+import { renderErrorState, renderLoadingState } from "./ui.js";
+
+const content = document.querySelector("#page-content");
+if (content) renderLoadingState(content);
 
 try {
   const storage = createStorage();
@@ -8,15 +12,19 @@ try {
     state,
     saveState(nextState) {
       storage.save(nextState);
+    },
+    parseImport(input) {
+      return storage.parseImport(input);
+    },
+    clearData() {
+      return storage.clear();
     }
   });
-} catch {
-  const content = document.querySelector("#page-content");
+} catch (error) {
   if (content) {
-    const message = document.createElement("p");
-    message.className = "dashboard-error";
-    message.setAttribute("role", "alert");
-    message.textContent = "Velora kan de lokale gegevens niet laden. Controleer de browseropslag en laad de pagina opnieuw.";
-    content.replaceChildren(message);
+    const message = error instanceof Error
+      ? error.message
+      : "Velora kan de lokale gegevens niet laden. Controleer de browseropslag en laad de pagina opnieuw.";
+    renderErrorState(content, message);
   }
 }

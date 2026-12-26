@@ -1,14 +1,16 @@
 import { createSampleState } from "./data/sampleData.js";
 import { fromLocalDateKey } from "./domain/dates.js";
+import { DEFAULT_SETTINGS } from "./domain/settings.js";
 
-export const STORAGE_KEY = "velora.applicationData.v1";
+export const LEGACY_STORAGE_KEY = "velora.applicationData.v1";
+export const STORAGE_KEY = "velora.applicationData.v2";
 
-export function createEmptyState() {
+export function createEmptyState(sampleDataLoaded = false) {
   return {
-    schemaVersion: 1,
-    sampleDataLoaded: false,
+    schemaVersion: 2,
+    sampleDataLoaded,
     tasks: [], taskEvents: [], appointments: [], transactions: [], budgets: [], goals: [], notes: [],
-    settings: { firstDayOfWeek: 1, dateFormat: "DD/MM/YYYY", timeFormat: "24h" }
+    settings: { ...DEFAULT_SETTINGS }
   };
 }
 
@@ -57,13 +59,17 @@ function isValidTransaction(value) {
 
 function isValidBudget(value) {
   return isRecord(value) && isNonEmptyString(value.id) && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.month) &&
-    Number.isSafeInteger(value.amountCents) && value.amountCents > 0 && isOptionalSampleFlag(value.isSample);
+    Number.isSafeInteger(value.amountCents) && value.amountCents > 0 &&
+    (value.category === undefined || value.category === null || isNonEmptyString(value.category)) &&
+    isOptionalSampleFlag(value.isSample);
 }
 
 function isValidGoal(value) {
   return isRecord(value) && isNonEmptyString(value.id) && isNonEmptyString(value.title) &&
     Number.isFinite(value.currentValue) && value.currentValue >= 0 &&
-    Number.isFinite(value.targetValue) && value.targetValue >= 0 && isOptionalSampleFlag(value.isSample);
+    Number.isFinite(value.targetValue) && value.targetValue >= 0 &&
+    (value.unit === undefined || value.unit === null || typeof value.unit === "string") &&
+    isOptionalDate(value.targetDate) && isOptionalSampleFlag(value.isSample);
 }
 
 function isValidNote(value) {
@@ -71,22 +77,54 @@ function isValidNote(value) {
     typeof value.body === "string" && value.body.trim().length > 0 && isOptionalSampleFlag(value.isSample);
 }
 
-function isValidSettings(value) {
-  return isRecord(value) && Number.isInteger(value.firstDayOfWeek) && value.firstDayOfWeek >= 0 && value.firstDayOfWeek <= 6 &&
+function isValidSettings(value, version = 2) {
+  return isRecord(value) && Number.isInteger(value.firstDayOfWeek) &&
+    (version === 1 ? value.firstDayOfWeek >= 0 && value.firstDayOfWeek <= 6 : [0, 1].includes(value.firstDayOfWeek)) &&
     (value.dateFormat === undefined || ["DD/MM/YYYY", "YYYY-MM-DD"].includes(value.dateFormat)) &&
-    (value.timeFormat === undefined || ["24h", "12h"].includes(value.timeFormat));
+    (value.timeFormat === undefined || ["24h", "12h"].includes(value.timeFormat)) &&
+    (version === 1 || ["comfortable", "compact"].includes(value.density));
 }
 
-function isValidState(value) {
-  return isRecord(value) && value.schemaVersion === 1 && typeof value.sampleDataLoaded === "boolean" &&
+function isValidState(value, version = 2) {
+  return isRecord(value) && value.schemaVersion === version && typeof value.sampleDataLoaded === "boolean" &&
     Array.isArray(value.tasks) && value.tasks.every(isValidTask) &&
     Array.isArray(value.taskEvents) && value.taskEvents.every(isValidTaskEvent) &&
     Array.isArray(value.appointments) && value.appointments.every(isValidAppointment) &&
     Array.isArray(value.transactions) && value.transactions.every(isValidTransaction) &&
     Array.isArray(value.budgets) && value.budgets.every(isValidBudget) &&
     Array.isArray(value.goals) && value.goals.every(isValidGoal) &&
-    (value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote))) &&
-    isValidSettings(value.settings);
+    (version === 1
+      ? value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote))
+      : Array.isArray(value.notes) && value.notes.every(isValidNote)) &&
+    isValidSettings(value.settings, version);
+}
+
+function migrateV1State(value) {
+  const settings = {
+    ...DEFAULT_SETTINGS,
+    ...value.settings,
+    firstDayOfWeek: value.settings.firstDayOfWeek === 0 ? 0 : 1,
+    density: ["comfortable", "compact"].includes(value.settings.density)
+      ? value.settings.density
+      : DEFAULT_SETTINGS.density
+  };
+  return { ...value, schemaVersion: 2, notes: value.notes ?? [], settings };
+}
+
+function parseImportedState(input) {
+  let parsed;
+  try {
+    parsed = typeof input === "string" ? JSON.parse(input) : input;
+  } catch (error) {
+    throw new Error("Het gekozen bestand bevat geen geldige JSON.", { cause: error });
+  }
+
+  if (isValidState(parsed, 2)) return parsed;
+  if (isValidState(parsed, 1)) {
+    const migrated = migrateV1State(parsed);
+    if (isValidState(migrated, 2)) return migrated;
+  }
+  throw new Error("Het gekozen bestand bevat geen geldige Velora-gegevens.");
 }
 
 export function createStorage(storage = globalThis.localStorage) {
@@ -94,25 +132,47 @@ export function createStorage(storage = globalThis.localStorage) {
     load(now = new Date()) {
       try {
         const saved = storage.getItem(STORAGE_KEY);
-        if (saved === null) {
-          const initial = createSampleState(now);
-          storage.setItem(STORAGE_KEY, JSON.stringify(initial));
-          return initial;
+        if (saved !== null) {
+          const parsed = JSON.parse(saved);
+          if (!isValidState(parsed, 2)) throw new Error("De opgeslagen Velora-gegevens hebben een ongeldig formaat.");
+          return parsed;
         }
-        const parsed = JSON.parse(saved);
-        if (!isValidState(parsed)) throw new Error("De opgeslagen Velora-gegevens hebben een ongeldig formaat.");
-        return { ...parsed, notes: parsed.notes ?? [] };
+
+        const legacySaved = storage.getItem(LEGACY_STORAGE_KEY);
+        const source = legacySaved === null ? createSampleState(now) : JSON.parse(legacySaved);
+        if (legacySaved !== null && !isValidState(source, 1)) {
+          throw new Error("De opgeslagen Velora-gegevens hebben een ongeldig formaat.");
+        }
+
+        const migrated = migrateV1State(source);
+        if (!isValidState(migrated, 2)) throw new Error("De gemigreerde Velora-gegevens zijn ongeldig.");
+        storage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        return migrated;
       } catch (error) {
         throw new Error("Velora kan de lokale gegevens niet veilig laden of opslaan. Je gegevens zijn niet overschreven.", { cause: error });
       }
     },
     save(state) {
       try {
-        if (!isValidState(state)) throw new Error("Ongeldige gegevensstructuur.");
-        storage.setItem(STORAGE_KEY, JSON.stringify({ ...state, notes: state.notes ?? [] }));
+        if (!isValidState(state, 2)) throw new Error("Ongeldige gegevensstructuur.");
+        storage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (error) {
         throw new Error("Wijzigingen konden niet lokaal worden opgeslagen.", { cause: error });
       }
+    },
+    parseImport(input) {
+      return parseImportedState(input);
+    },
+    clear() {
+      const emptyState = createEmptyState(true);
+      this.save(emptyState);
+      let cleanupError = null;
+      try {
+        storage.removeItem(LEGACY_STORAGE_KEY);
+      } catch (error) {
+        cleanupError = new Error("De nieuwe lege gegevens zijn opgeslagen, maar de oude lokale kopie kon niet worden verwijderd.", { cause: error });
+      }
+      return { state: emptyState, cleanupError };
     }
   };
 }

@@ -6,6 +6,7 @@ import {
   getFinancialSummary,
   updateTransaction
 } from "../domain/finances.js";
+import { createEmptyState, requestConfirmation } from "../ui.js";
 
 function createElement(tagName, className, text) {
   const element = document.createElement(tagName);
@@ -118,7 +119,7 @@ function createTransactionList(state, saveState, onChange) {
   section.append(heading);
   const transactions = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "nl"));
   if (!transactions.length) {
-    section.append(createElement("p", "transaction-empty-state", "Je hebt nog geen transacties. Voeg hierboven je eerste transactie toe."));
+    section.append(createEmptyState("Je hebt nog geen transacties. Voeg hierboven je eerste transactie toe.", "transaction-empty-state"));
     return section;
   }
   const list = createElement("ul", "transaction-list");
@@ -126,7 +127,7 @@ function createTransactionList(state, saveState, onChange) {
     const item = createElement("li", "transaction-record");
     const details = createElement("div", "transaction-details");
     details.append(createElement("h3", "transaction-description", transaction.description || "Zonder omschrijving"));
-    details.append(createElement("p", "transaction-meta", [transaction.category, formatLocalDate(transaction.date)].join(" · ")));
+    details.append(createElement("p", "transaction-meta", [transaction.category, formatLocalDate(transaction.date, state.settings.dateFormat)].join(" · ")));
     const value = (transaction.type === "income" ? "+ " : "− ") + formatEuro(transaction.amountCents);
     details.append(createElement("p", "transaction-amount " + transaction.type, value));
     const actions = createElement("div", "transaction-actions");
@@ -137,7 +138,13 @@ function createTransactionList(state, saveState, onChange) {
     const remove = createElement("button", "task-button task-button-danger", "Verwijderen");
     remove.type = "button";
     remove.setAttribute("aria-label", "Transactie verwijderen: " + (transaction.description || "zonder omschrijving"));
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
+      const confirmed = await requestConfirmation({
+        title: "Transactie verwijderen?",
+        message: "Deze financiële transactie wordt definitief verwijderd.",
+        confirmLabel: "Transactie verwijderen"
+      });
+      if (!confirmed) return;
       try {
         const nextState = { ...state, transactions: deleteTransaction(state.transactions, transaction.id) };
         saveState(nextState);

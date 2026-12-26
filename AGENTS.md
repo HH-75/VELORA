@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-Velora is a Dutch-language personal productivity application with four user-facing sections: Dashboard, Tasks, Notes, and Finances. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 2.0. Accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+Velora is a Dutch-language personal productivity application with nine approved target sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 3.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
@@ -18,12 +18,14 @@ Velora/ (Git metadata omitted)
 │   └── styles.css
 ├── docs/
 │   ├── specificatie.md
+│   ├── implementation-roadmap.md
 │   └── beslissingen/
 │       ├── 0001-technology-and-architecture.md
 │       ├── 0002-local-data-storage.md
 │       ├── 0003-language-and-project-conventions.md
 │       ├── 0004-task-completion-history.md
-│       └── 0005-reduced-project-scope.md
+│       ├── 0005-reduced-project-scope.md
+│       └── 0006-expanded-application-scope.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── background pic/
@@ -42,12 +44,14 @@ Velora/ (Git metadata omitted)
 │   │   ├── finances.js
 │   │   ├── goals.js
 │   │   ├── notes.js
+│   │   ├── settings.js
 │   │   ├── statistics.js
 │   │   └── tasks.js
 │   └── pages/
 │       ├── dashboard.js
 │       ├── finances.js
 │       ├── notes.js
+│       ├── settings.js
 │       └── tasks.js
 └── tests/
     ├── calculations.test.js
@@ -55,12 +59,13 @@ Velora/ (Git metadata omitted)
     ├── finances.test.js
     ├── notes.test.js
     ├── router.test.js
+    ├── settings.test.js
     ├── statistics.test.js
     ├── storage.test.js
     └── tasks.test.js
 ```
 
-The app has four hash-based routes. Dashboard, Tasks, Notes, and Finances are implemented. The repository has no package manifest or build step. Some domain modules and sample fields remain from the earlier wider scope; do not expose them as new user-facing requirements.
+The app exposes all nine approved hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics remain placeholders. The repository has no package manifest or build step. Some domain modules and sample fields remain from the earlier wider scope; inspect and reuse them only when they satisfy the current specification.
 
 ## Technology, language, and scope
 
@@ -69,15 +74,15 @@ The app has four hash-based routes. Dashboard, Tasks, Notes, and Finances are im
 - Keep all interface labels, instructions, validation messages, empty states, and generated user-facing text in Dutch. User-entered content may be in any language.
 - Keep documentation, code, identifiers, filenames, and comments in English.
 - Preserve the dark navy, purple, and magenta design and the existing images.
-- The Dashboard derives task, productivity, financial, and goal summaries from shared state. Tasks, Notes, and Finances each provide CRUD through their page module and domain logic.
-- Keep recurrence, appointments, budget management, goal CRUD, and removed pages out of user-facing scope unless the specification is explicitly approved to change.
+- The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Editable sections use page modules and domain logic for CRUD.
+- Implement the approved nine-section target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
 
 ## Architecture and safety
 
 - Keep domain/business logic separate from DOM rendering and storage access. Keep modules small and understandable for the student.
 - Preserve hash navigation in `js/router.js`; page modules receive application state and the save callback rather than owning persistence.
 - Render user-entered content as text with `textContent`. Never use `innerHTML` for user-controlled content.
-- Validate task, note, and transaction input before saving and display clear Dutch errors.
+- Validate all editable record types and imported/migrated state before saving and display clear Dutch errors.
 - Store transaction values as positive integer cents and derive balances from stored transactions.
 - Store task completion and reopening as separate events; reopening must not delete earlier completion history.
 - Load removable sample data on first launch and do not reload it automatically after records are deleted.
@@ -88,12 +93,14 @@ The app has four hash-based routes. Dashboard, Tasks, Notes, and Finances are im
 - Maintain automated coverage for at least three independent business rules.
 - Run the built-in tests with `node --test tests/*.test.js`; do not install packages for testing.
 - Run JavaScript syntax checks and `git diff --check` for relevant changes.
-- Add or update tests for business rules, CRUD, persistence, validation, empty states, and storage failure behavior as features change.
+- Add or update tests for each section's business rules, CRUD, persistence, validation, migration, import/export, empty states, and storage failure behavior as features change.
 - Manual checks in Chrome, Firefox, and on a real phone remain necessary before course evaluation. Record results; automated tests do not replace them.
 - Keep README.md's implementation status and standout-feature description accurate. Disclose AI assistance and do not claim unperformed checks.
 
 ## Git workflow and restrictions
 
-Before committing, inspect the working tree and complete diff, run relevant checks, then inspect status and diff again. Commit only intended changes and never discard or overwrite unrelated user work.
+At the start of each phase, inspect `git status --short --branch` and preserve unrelated user changes. Before committing, review the complete diff, run relevant checks, then inspect status and diff again. Commit only intended changes, push the completed phase to the existing repository on the correct branch, and verify the push succeeded before reporting success.
+
+Maintain the existing project worklog by recording the actual date and time, tools used, main prompt, work completed, verification performed, and issues and solutions. Locate the existing worklog before editing; if none can be located, report that fact and do not create a competing document.
 
 Do not add unapproved features, modify `docs/specificatie.md` without approval, replace or supplement the provided imagery, or change the visual identity.

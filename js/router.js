@@ -3,6 +3,7 @@ import { renderDashboard } from "./pages/dashboard.js";
 import { renderTasks } from "./pages/tasks.js";
 import { renderNotes } from "./pages/notes.js";
 import { renderFinances } from "./pages/finances.js";
+import { renderSettings } from "./pages/settings.js";
 
 export const routes = {
   dashboard: {
@@ -12,19 +13,51 @@ export const routes = {
   },
   tasks: {
     title: "Taken",
-    subtitle: "Een plek voor je taken en planning.",
+    subtitle: "Plan en volg je taken.",
     symbol: "✓"
+  },
+  calendar: {
+    title: "Kalender",
+    subtitle: "Bekijk je planning op datum.",
+    symbol: "▦"
   },
   notes: {
     title: "Notities",
-    subtitle: "Ruimte voor notities en ideeën.",
+    subtitle: "Bewaar je notities en ideeën.",
     symbol: "▤"
   },
   finances: {
     title: "Financiën",
-    subtitle: "Een overzicht van je financiële planning.",
+    subtitle: "Volg je inkomsten en uitgaven.",
     symbol: "€"
+  },
+  budgets: {
+    title: "Budgetten",
+    subtitle: "Houd overzicht over je maandbudgetten.",
+    symbol: "◫"
+  },
+  goals: {
+    title: "Doelen",
+    subtitle: "Volg je doelen en voortgang.",
+    symbol: "◎"
+  },
+  statistics: {
+    title: "Statistieken",
+    subtitle: "Bekijk inzichten uit je eigen gegevens.",
+    symbol: "▥"
+  },
+  settings: {
+    title: "Instellingen",
+    subtitle: "Pas Velora aan en beheer je lokale gegevens.",
+    symbol: "⚙"
   }
+};
+
+const pageRenderers = {
+  dashboard: renderDashboard,
+  tasks: renderTasks,
+  notes: renderNotes,
+  finances: renderFinances
 };
 
 export function getRouteKey(hash = "") {
@@ -37,45 +70,74 @@ function updateNavigation(activeRoute) {
     const isActive = link.dataset.route === activeRoute;
     link.classList.toggle("is-active", isActive);
 
-    if (isActive) {
-      link.setAttribute("aria-current", "page");
-    } else {
-      link.removeAttribute("aria-current");
-    }
+    if (isActive) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
 }
 
-function renderCurrentRoute(state, persistState) {
-  const routeKey = getRouteKey(window.location.hash);
-  updateNavigation(routeKey);
-  if (routeKey === "dashboard") {
-    renderRoute(routes.dashboard);
-    renderDashboard(state, persistState);
-  } else if (routeKey === "tasks") {
-    renderRoute(routes.tasks);
-    renderTasks(state, persistState);
-  } else if (routeKey === "notes") {
-    renderRoute(routes.notes);
-    renderNotes(state, persistState);
-  } else if (routeKey === "finances") {
-    renderRoute(routes.finances);
-    renderFinances(state, persistState);
-  } else {
-    renderRoute(routes[routeKey]);
-  }
+function closeMobileNavigation({ focusToggle = false } = {}) {
+  const panel = document.querySelector("#navigation-panel");
+  const toggle = document.querySelector("#navigation-toggle");
+  panel?.classList.remove("is-open");
+  toggle?.setAttribute("aria-expanded", "false");
+  if (focusToggle) toggle?.focus();
 }
 
-export function initializeRouter({ state, saveState }) {
+function renderCurrentRoute(state, persistState, options, shouldFocus = false) {
+  const routeKey = getRouteKey(window.location.hash);
+  const route = routes[routeKey];
+  updateNavigation(routeKey);
+  closeMobileNavigation();
+  document.documentElement.dataset.density = state.settings.density;
+  renderRoute(route);
+
+  if (routeKey === "settings") {
+    renderSettings(state, persistState, options);
+  } else {
+    pageRenderers[routeKey]?.(state, persistState);
+  }
+
+  if (shouldFocus) document.querySelector("#page-content")?.focus();
+}
+
+export function initializeRouter({ state, saveState, parseImport, clearData }) {
   let currentState = state;
   const persistState = (nextState) => {
     saveState(nextState);
     currentState = nextState;
   };
+  const clearCurrentData = () => {
+    const result = clearData();
+    currentState = result.state;
+    return result;
+  };
+  const settingsOptions = { parseImport, clearData: clearCurrentData };
 
   if (!window.location.hash) {
     window.history.replaceState(null, "", "#/dashboard");
   }
 
-  window.addEventListener("hashchange", () => renderCurrentRoute(currentState, persistState));
-  renderCurrentRoute(currentState, persistState);
+  const toggle = document.querySelector("#navigation-toggle");
+  const panel = document.querySelector("#navigation-panel");
+  toggle?.addEventListener("click", () => {
+    const isOpen = panel?.classList.toggle("is-open") ?? false;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  panel?.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-route]");
+    if (link?.hash === window.location.hash) {
+      closeMobileNavigation();
+      document.querySelector("#page-content")?.focus();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && panel?.classList.contains("is-open")) {
+      closeMobileNavigation({ focusToggle: true });
+    }
+  });
+
+  window.addEventListener("hashchange", () => renderCurrentRoute(currentState, persistState, settingsOptions, true));
+  renderCurrentRoute(currentState, persistState, settingsOptions);
 }

@@ -1,6 +1,6 @@
 # Velora
 
-Velora is a Dutch-language personal productivity application built with semantic HTML, CSS, vanilla JavaScript, and browser `localStorage`. The approved reduced scope and requirements are in [docs/specificatie.md](docs/specificatie.md); accepted architecture decisions are in [docs/beslissingen/](docs/beslissingen/).
+Velora is a Dutch-language personal productivity application built with semantic HTML, CSS, vanilla JavaScript, and browser `localStorage`. The approved target scope is defined in [docs/specificatie.md](docs/specificatie.md), and grouped implementation phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md). Accepted architecture decisions are in [docs/beslissingen/](docs/beslissingen/).
 
 ## Current implementation
 
@@ -8,8 +8,13 @@ Velora is a Dutch-language personal productivity application built with semantic
 - **Tasks:** Create, view, edit, and delete tasks; complete and reopen task occurrences while retaining completion history.
 - **Notes:** Create, view, edit, and delete plain-text notes with a title and body.
 - **Finances:** Create, view, edit, and delete income and expense transactions. Positive amounts are stored as integer cents; the section derives income, expenses, and balance from transactions.
+- **Settings:** Configure date and time formats, calendar week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
-The app uses four hash-based routes and has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided logo, reference screenshots, and mountain background are in `images/`.
+The app exposes all nine approved sections through hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics currently show placeholders. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided logo, reference screenshots, and mountain background are in `images/`.
+
+## Approved expansion target
+
+The approved target contains nine sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. Calendar, Budgets, Goals, and Statistics workflows remain unimplemented; existing appointment, budget, goal, and recurrence data or domain logic may provide foundations. The roadmap sequences their implementation and testing while preserving existing local data and behavior.
 
 ## Standout feature
 
@@ -57,12 +62,14 @@ Velora/
 │   └── styles.css
 ├── docs/
 │   ├── specificatie.md
+│   ├── implementation-roadmap.md
 │   └── beslissingen/
 │       ├── 0001-technology-and-architecture.md
 │       ├── 0002-local-data-storage.md
 │       ├── 0003-language-and-project-conventions.md
 │       ├── 0004-task-completion-history.md
-│       └── 0005-reduced-project-scope.md
+│       ├── 0005-reduced-project-scope.md
+│       └── 0006-expanded-application-scope.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── background pic/
@@ -89,12 +96,14 @@ Velora/
 │   │   ├── finances.js
 │   │   ├── goals.js
 │   │   ├── notes.js
+│   │   ├── settings.js
 │   │   ├── statistics.js
 │   │   └── tasks.js
 │   └── pages/
 │       ├── dashboard.js
 │       ├── finances.js
 │       ├── notes.js
+│       ├── settings.js
 │       └── tasks.js
 └── tests/
     ├── calculations.test.js
@@ -102,6 +111,7 @@ Velora/
     ├── finances.test.js
     ├── notes.test.js
     ├── router.test.js
+    ├── settings.test.js
     ├── statistics.test.js
     ├── storage.test.js
     └── tasks.test.js

@@ -7,6 +7,7 @@ import {
   getTaskOccurrenceId,
   updateTask
 } from "../domain/tasks.js";
+import { createEmptyState, requestConfirmation } from "../ui.js";
 
 function createElement(tagName, className, text) {
   const element = document.createElement(tagName);
@@ -119,7 +120,7 @@ function createTaskList(state, saveState, onEdit, feedback) {
     return firstDate.localeCompare(secondDate) || first.title.localeCompare(second.title, "nl");
   });
   if (tasks.length === 0) {
-    section.append(createElement("p", "task-empty-state", "Je hebt nog geen taken. Voeg hierboven je eerste taak toe."));
+    section.append(createEmptyState("Je hebt nog geen taken. Voeg hierboven je eerste taak toe.", "task-empty-state"));
     return section;
   }
 
@@ -154,8 +155,8 @@ function createTaskList(state, saveState, onEdit, feedback) {
     main.append(checkboxLabel);
 
     const details = [];
-    if (task.dueDate) details.push(formatLocalDate(task.dueDate));
-    if (task.time) details.push(formatLocalTime(task.time));
+    if (task.dueDate) details.push(formatLocalDate(task.dueDate, state.settings.dateFormat));
+    if (task.time) details.push(formatLocalTime(task.time, state.settings.timeFormat));
     if (details.length > 0) main.append(createElement("p", "task-record-details", details.join(" · ")));
 
     const actions = createElement("div", "task-record-actions");
@@ -169,7 +170,13 @@ function createTaskList(state, saveState, onEdit, feedback) {
     const deleteButton = createElement("button", "task-button task-button-danger", "Verwijderen");
     deleteButton.type = "button";
     deleteButton.setAttribute("aria-label", "Taak verwijderen: " + task.title);
-    deleteButton.addEventListener("click", () => {
+    deleteButton.addEventListener("click", async () => {
+      const confirmed = await requestConfirmation({
+        title: "Taak verwijderen?",
+        message: "Deze taak wordt verwijderd. De bestaande voltooiingsgeschiedenis blijft bewaard.",
+        confirmLabel: "Taak verwijderen"
+      });
+      if (!confirmed) return;
       try {
         const nextState = deleteTask(state, task.id);
         saveState(nextState);

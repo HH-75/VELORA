@@ -1,0 +1,114 @@
+# Velora Implementation Roadmap
+
+This roadmap implements the approved target in [specificatie.md](specificatie.md) while preserving the current vanilla JavaScript architecture and local data. The current application is not yet the nine-section target; complete phases in order and keep the README implementation status factual.
+
+## Existing foundations to preserve
+
+- Four working routes and shared page state/save callback: `js/router.js`, `js/app.js`.
+- Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
+- Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
+- Dashboard summaries, weekly productivity, monthly finance calculations, and goal progress: `js/domain/dashboard.js`, `js/domain/statistics.js`, `js/domain/goals.js`.
+- Existing appointment, budget, goal, preference, and sample-data records: `js/storage.js`, `js/data/sampleData.js`.
+- Node's built-in test suite and existing no-build setup.
+
+These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or Settings are implemented. Inspect the legacy logic against the version 3 rules before exposing it.
+
+## Dependencies between sections
+
+1. Navigation, settings, validated state, and migration are prerequisites for adding sections safely.
+2. Calendar depends on task occurrence rules and appointment records. Task calendar entries must derive from tasks.
+3. Budgets depend on transaction dates, categories, and expense calculations.
+4. Statistics depend on stable task history, finance, budget, and goal semantics.
+5. Dashboard expansion follows the source-section behavior so its summaries do not invent or duplicate data.
+
+## Phase 0 — Confirm the target and interaction contracts
+
+**Grouped work:** Treat this approved specification and ADR 0006 as the scope baseline. Before implementation, agree on the navigation behavior, mobile menu interaction, record fields, import replacement behavior, and acceptance criteria for each phase. Record any later scope changes in a new decision record rather than silently expanding this plan.
+
+**Tests and verification:**
+
+- Review every acceptance criterion against a section and a planned automated or manual check.
+- Review the migration mapping against representative v1 sample and user-edited data.
+- No application code changes in this phase.
+
+## Phase 1 — Shared shell, navigation, settings, and safe migration
+
+**Grouped work:** Add all nine route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, Calendar week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
+
+**Tests and verification:**
+
+- Route tests cover all nine routes, unknown-route fallback, direct hash navigation, and active navigation.
+- Settings tests cover defaults, valid options, persistence, and Monday–Sunday productivity independence.
+- Migration tests cover every existing collection and sample flag, legacy budgets/goals, old task IDs and events, malformed input, and failed writes without destroying the readable v1 value.
+- Import/export tests cover valid round trips, malformed/unsupported files, validation failures, and explicit replacement semantics.
+- Keyboard tests cover navigation disclosure, route selection, focus visibility, and Settings controls.
+
+## Phase 2 — Tasks, planning, and Calendar
+
+**Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Add Calendar month, week, and agenda views, period navigation, appointment CRUD, and task links/editing. Render task occurrences from the task source records and appointments from their own collection. Support the Calendar week-start preference without changing productivity's fixed Monday–Sunday definition.
+
+**Tests and verification:**
+
+- Task CRUD, blank title, invalid date/time, priority, recurrence, and edit behavior.
+- Completion/reopening history remains append-only and shared between Tasks, Calendar, and Dashboard.
+- Daily/weekly/monthly recurrence boundaries, month-end clamping, local date handling, and daylight-saving transitions.
+- Appointment CRUD, invalid records, Calendar period boundaries, task/appointment coexistence, and empty states.
+- Keyboard and responsive checks for month/week/agenda views and task interactions.
+
+## Phase 3 — Notes and finding saved information
+
+**Grouped work:** Preserve existing plain-text Notes CRUD and add title/body search. Keep note content as text and make empty, no-results, and validation states clear. Do not add folders, rich text, or attachments in this phase.
+
+**Tests and verification:**
+
+- Note create/read/update/delete, blank title/body, persistence, and no-results cases.
+- Search matching and clearing do not alter or duplicate stored notes.
+- HTML-like input renders literally.
+- Keyboard operation, labels/errors, and small-screen note browsing.
+
+## Phase 4 — Finances and budgets
+
+**Grouped work:** Preserve integer-cent transactions and categories; improve transaction period/type/category filters and clearly labelled monthly/all-time totals. Add overall and category-specific monthly budget CRUD. Derive budget spending from matching expense transactions; never persist running totals.
+
+**Tests and verification:**
+
+- Transaction CRUD, invalid description/category/date/type/amount, one-cent values, and integer-cent persistence.
+- Monthly and all-time calculations at month/year boundaries and with empty collections.
+- Overall/category budgets include only matching expenses and handle exact limit, under-budget, and overspending cases.
+- Migration of existing category transactions and overall monthly budgets.
+- Mobile forms, filters, budget states, and accessible summaries.
+
+## Phase 5 — Goals, Statistics, and Dashboard integration
+
+**Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Expand Statistics with weekly task productivity, monthly finance trends, budget comparisons, and current goal progress. Then integrate the new source data into Dashboard with useful links and honest empty states.
+
+**Tests and verification:**
+
+- Goal CRUD and validation, negative values, zero targets, optional fields, and progress above target.
+- Productivity distinct-occurrence counting, same-week completion/due rule, Monday–Sunday boundaries, repeated events, and no-due state.
+- Monthly finance and budget statistics derive from transaction/budget records and handle empty periods.
+- Dashboard summaries update after source-record changes and do not persist or fabricate derived totals.
+- Accessibility and responsive checks for charts/visual summaries; provide a text equivalent for non-text visualizations.
+
+## Phase 6 — Integrated quality and release readiness
+
+**Grouped work:** Complete cross-section regression testing, visual consistency, responsive and accessibility fixes, storage failure flows, documentation accuracy, and manual verification. Keep implementation, README, specification, and roadmap status synchronized.
+
+**Tests and verification:**
+
+- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`.
+- Verify user-controlled text is displayed safely in every section and import/export flow.
+- Test browser storage unavailable/quota errors and confirm data remains intact after failed operations.
+- Manually test essential flows in current Chrome and Firefox and on a real phone; record results.
+- Review navigation, keyboard-only use, focus, contrast, desktop/tablet/mobile layouts, and long-content behavior.
+- Inspect the final diff and Git status; do not claim checks that were not performed.
+
+## Main delivery risks
+
+- **Scope growth:** Nine sections can exceed a student-sized delivery. Keep phase boundaries and defer features that do not satisfy a defined acceptance criterion.
+- **Migration/data loss:** A storage schema change can affect every section. Complete and test migration before exposing new write paths.
+- **Calendar/recurrence complexity:** Local dates, month-end recurrence, and daylight-saving changes need explicit tests.
+- **Category ambiguity:** Existing transaction categories are free text. Define normalization and category-budget matching consistently before implementation.
+- **localStorage limits:** It is synchronous, local to one browser, and can be unavailable or full. Export/import improves portability but is not cloud backup.
+- **Analytics correctness:** Statistics must derive from source records and must not imply historical goal data that was never stored.
+- **Responsive navigation:** Nine destinations require deliberate mobile navigation and keyboard behavior, not simply adding more links to the current narrow bar.

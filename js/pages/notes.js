@@ -1,4 +1,5 @@
 import { createNote, deleteNote, updateNote } from "../domain/notes.js";
+import { createEmptyState, requestConfirmation } from "../ui.js";
 
 function createElement(tagName, className, text) {
   const element = document.createElement(tagName);
@@ -86,7 +87,7 @@ function createNoteList(state, saveState, onChange) {
 
   const notes = [...state.notes].sort((first, second) => first.title.localeCompare(second.title, "nl"));
   if (notes.length === 0) {
-    section.append(createElement("p", "note-empty-state", "Je hebt nog geen notities. Voeg hierboven je eerste notitie toe."));
+    section.append(createEmptyState("Je hebt nog geen notities. Voeg hierboven je eerste notitie toe.", "note-empty-state"));
     return section;
   }
 
@@ -109,7 +110,13 @@ function createNoteList(state, saveState, onChange) {
     const deleteButton = createElement("button", "task-button task-button-danger", "Verwijderen");
     deleteButton.type = "button";
     deleteButton.setAttribute("aria-label", "Notitie verwijderen: " + note.title);
-    deleteButton.addEventListener("click", () => {
+    deleteButton.addEventListener("click", async () => {
+      const confirmed = await requestConfirmation({
+        title: "Notitie verwijderen?",
+        message: "Deze notitie wordt definitief verwijderd.",
+        confirmLabel: "Notitie verwijderen"
+      });
+      if (!confirmed) return;
       try {
         const nextState = { ...state, notes: deleteNote(state.notes, note.id) };
         saveState(nextState);
