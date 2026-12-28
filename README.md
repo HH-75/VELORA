@@ -4,7 +4,7 @@ Velora is a Dutch-language personal productivity application built with semantic
 
 ## Current implementation
 
-- **Dashboard:** Shows today's tasks and completion controls, overdue tasks, a daily timeline, tasks due today through the next six local calendar days, current-month financial totals, stored goal progress, and current-week productivity. Dashboard summaries use shared application data.
+- **Dashboard:** Shows a time-sensitive greeting, local date, task search, data-derived notifications, today's task completion controls and task/appointment schedule, a navigable Monday-first mini calendar, upcoming tasks, current-month budget and category expense summaries, goal progress with stored units, and Monday–Sunday productivity. Dashboard summaries use shared application data; search and notifications do not persist derived data.
 - **Tasks:** Create, view, edit, and delete tasks; complete and reopen task occurrences while retaining completion history. Tasks support priority and none/daily/weekly/monthly recurrence.
 - **Calendar:** Browse month, week, and seven-day agenda views; navigate to dates, manage appointments, and view derived task occurrences. Calendar task links open the existing task editor.
 - **Notes:** Create, view, edit, and delete plain-text notes with a title and body.
