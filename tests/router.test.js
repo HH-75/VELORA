@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getRouteKey, routes } from "../js/router.js";
 
-test("the route table contains the seven approved sections in navigation order", () => {
-  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances", "budgets", "goals", "settings"]);
+test("the route table contains six sections with budgets integrated into Finances", () => {
+  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances", "goals", "settings"]);
 });
 
 test("valid route hashes resolve and unknown hashes fall back to Dashboard", () => {
@@ -14,6 +14,7 @@ test("valid route hashes resolve and unknown hashes fall back to Dashboard", () 
   assert.equal(getRouteKey("#/unknown"), "dashboard");
   assert.equal(getRouteKey("#/calendar"), "dashboard");
   assert.equal(getRouteKey("#/statistics"), "dashboard");
+  assert.equal(getRouteKey("#/budgets"), "dashboard");
   assert.equal(getRouteKey(""), "dashboard");
 });
 
@@ -48,11 +49,15 @@ test("standalone Calendar and Statistics pages are removed while shared calendar
   assert.match(css, /\.dashboard-calendar-card\s*\{/);
 });
 
-test("unfinished Budgets and Goals still use the safe placeholder", async () => {
+test("unfinished Goals still use the safe placeholder while budget management is in Finances", async () => {
   const source = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
+  const financePage = await readFile(new URL("../js/pages/finances.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(source, /Deze sectie is nog niet beschikbaar/);
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
+  assert.match(financePage, /createBudgetForm/);
+  assert.doesNotMatch(html, /data-route="budgets"|href="#\/budgets"/);
 });
 
 test("task editing links can preserve the selected task through a route query", () => {

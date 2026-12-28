@@ -1,25 +1,9 @@
 import { addLocalDays, getWeekRange, toLocalDateKey } from "./dates.js";
 import { getCalendarEvents } from "./calendar.js";
 import { getTaskOccurrences, getOccurrenceState } from "./tasks.js";
-import { getMonthlyFinance } from "./finances.js";
+import { getExpenseCategories, getMonthlyFinance } from "./finances.js";
 import { getGoalProgress } from "./goals.js";
 import { calculateProductivity } from "./statistics.js";
-
-function getExpenseCategories(transactions, month) {
-  const totals = new Map();
-  for (const transaction of transactions) {
-    if (transaction.type !== "expense" || transaction.date.slice(0, 7) !== month) continue;
-    totals.set(transaction.category, (totals.get(transaction.category) ?? 0) + transaction.amountCents);
-  }
-  const totalCents = [...totals.values()].reduce((sum, amount) => sum + amount, 0);
-  return [...totals]
-    .map(([category, amountCents]) => ({
-      category,
-      amountCents,
-      percentage: totalCents === 0 ? 0 : amountCents / totalCents * 100
-    }))
-    .sort((first, second) => second.amountCents - first.amountCents || first.category.localeCompare(second.category, "nl"));
-}
 
 function getSavingsSummary(goals) {
   const goalsWithProgress = goals.map((goal) => ({ ...goal, progress: getGoalProgress(goal) }));

@@ -1,9 +1,11 @@
 # ADR 0007: Seven-Page Application Scope
 
-**Status:** Accepted  
+**Status:** Superseded in part by ADR 0008
 **Date:** 2026-12-28
 
 ## Context
+
+This decision records the seven-destination structure approved at the time. Its removal of standalone Calendar and Statistics pages and its data-preservation requirements remain in force; ADR 0008 supersedes the destination count and combines Budgets with Finances.
 
 ADR 0006 approved a nine-section target that included standalone Calendar and Statistics pages. The project owner has since approved removing these two destinations. The Calendar page contained a distinct calendar/appointment interface, while the Statistics route did not have a dedicated renderer. Calendar events, date planning, productivity, and finance summaries are already derived from shared records and are used by the remaining pages.
 

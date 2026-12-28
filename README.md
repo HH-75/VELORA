@@ -7,14 +7,14 @@ Velora is a Dutch-language personal productivity application built with semantic
 - **Dashboard:** Shows a time-sensitive greeting, local date, task search, data-derived notifications, today's task completion controls and task/appointment schedule, a navigable Monday-first mini calendar, upcoming tasks, current-month budget and category expense summaries, goal progress with stored units, and Monday–Sunday productivity. Dashboard summaries use shared application data; search and notifications do not persist derived data.
 - **Tasks & Planning:** Manage tasks and task groups, track weekly completion progress, and plan by day, week, or month. The page includes a chronological task/appointment timeline, priority and recurrence controls, and completion/reopening history.
 - **Notes:** Create, view, edit, and delete plain-text notes with a title and body.
-- **Finances:** Create, view, edit, and delete income and expense transactions. Positive amounts are stored as integer cents; the section derives income, expenses, and balance from transactions.
+- **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
 - **Settings:** Configure date and time formats, planning week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
-The app exposes seven approved sections through hash-based routes. Dashboard, Tasks & Planning, Notes, Finances, and Settings are implemented; Budgets and Goals currently show placeholders. There are no standalone Calendar or Statistics pages. Shared appointment records remain intact and appear in Dashboard and Tasks & Planning schedules, but appointment create/edit/delete controls are not currently exposed. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard expense charts and finance calculations remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
+The app exposes six hash-based destinations. Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings are implemented; Goals currently shows a placeholder. There are no standalone Calendar or Statistics pages. Shared appointment records remain intact and appear in Dashboard and Tasks & Planning schedules, but appointment create/edit/delete controls are not currently exposed. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
 
 ## Approved expansion target
 
-The approved target contains seven sections: Dashboard, Tasks, Notes, Finances, Budgets, Goals, and Settings. Budgets and Goals workflows remain unimplemented; existing records and calculation helpers may provide foundations. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations. The roadmap sequences remaining implementation and testing while preserving existing local data and behavior.
+The approved target contains six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Goals remains unfinished. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations. The roadmap sequences remaining implementation and testing while preserving existing local data and behavior.
 
 ## Standout feature
 
@@ -44,7 +44,7 @@ Get-ChildItem js,tests -Recurse -Filter *.js | ForEach-Object { node --check $_.
 
 ## AI use and review
 
-AI assistance was used during specification analysis, architecture planning, drafting and revising application code, tests, and project documentation. Changes were checked against the approved specification and project conventions, including domain/UI separation and safe text rendering. The automated test suite and JavaScript syntax checks have been run; these checks do not replace student review or manual testing.
+AI assistance was used during specification analysis, architecture planning, drafting and revising application code, tests, and project documentation. Changes were checked against the approved specification and project conventions, including domain/UI separation and safe text rendering. The current automated suite has 71 passing tests; JavaScript syntax checks passed for all 33 files in `js/` and `tests/`. An isolated local browser preview was checked at the Finance reference size and responsive widths; this does not replace manual review in Chrome, Firefox, or on a real phone.
 
 ## Outstanding course checks
 
@@ -72,7 +72,8 @@ Velora/
 │       ├── 0004-task-completion-history.md
 │       ├── 0005-reduced-project-scope.md
 │       ├── 0006-expanded-application-scope.md
-│       └── 0007-seven-page-application-scope.md
+│       ├── 0007-seven-page-application-scope.md
+│       └── 0008-combined-finances-and-budgets.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── Velora-logo1.png

@@ -23,13 +23,8 @@ export const routes = {
   },
   finances: {
     title: "Financiën",
-    subtitle: "Volg je inkomsten en uitgaven.",
+    subtitle: "Volg je inkomsten, uitgaven en budgetten.",
     symbol: "€"
-  },
-  budgets: {
-    title: "Budgetten",
-    subtitle: "Houd overzicht over je maandbudgetten.",
-    symbol: "◫"
   },
   goals: {
     title: "Doelen",

@@ -1,10 +1,10 @@
 # Velora Implementation Roadmap
 
-This roadmap implements the approved seven-section target in [specificatie.md](specificatie.md) and [ADR 0007](beslissingen/0007-seven-page-application-scope.md) while preserving the current vanilla JavaScript architecture and local data. Complete phases in order and keep the README implementation status factual.
+This roadmap implements the approved six-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), and [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md) while preserving the current vanilla JavaScript architecture and local data. Complete phases in order and keep the README implementation status factual.
 
 ## Existing foundations to preserve
 
-- Five implemented sections with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, Finances, and Settings.
+- Five implemented destinations with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings.
 - Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
 - Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
 - Shared calendar-event derivation and Dashboard/Tasks planning: `js/domain/calendar.js`, `js/domain/appointments.js`.
@@ -12,13 +12,13 @@ This roadmap implements the approved seven-section target in [specificatie.md](s
 - Existing appointment, budget, goal, preference, and sample-data records: `js/storage.js`, `js/data/sampleData.js`.
 - Node's built-in test suite and existing no-build setup.
 
-These are foundations, not proof that Budgets or Goals are implemented. Calendar and Statistics are not standalone destinations; retain shared scheduling and calculations in the relevant sections. Inspect legacy logic against the version 4 rules before exposing it.
+Goals remains a placeholder. Budgets are implemented inside Finances; their records remain in the existing `budgets` collection. Calendar and Statistics are not standalone destinations; retain shared scheduling and calculations in the relevant sections. Inspect legacy logic against the version 5 rules before exposing it.
 
 ## Dependencies between sections
 
 1. Navigation, settings, validated state, and migration are prerequisites for adding sections safely.
 2. Tasks & Planning depends on task occurrence rules and appointment records. Scheduled task entries must derive from tasks.
-3. Budgets depend on transaction dates, categories, and expense calculations.
+3. Budget progress in Finances depends on transaction dates, categories, and expense calculations.
 4. Cross-section summaries depend on stable task history, finance, budget, and goal semantics.
 5. Dashboard summaries follow the source-section behavior so they do not invent or duplicate data.
 
@@ -34,13 +34,13 @@ These are foundations, not proof that Budgets or Goals are implemented. Calendar
 
 ## Phase 1 — Shared shell, navigation, settings, and safe migration
 
-**Status:** Complete. The shared seven-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
+**Status:** Complete. The shared six-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
 
-**Grouped work:** Keep the seven route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, planning week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
+**Grouped work:** Keep the six route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, planning week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
 
 **Tests and verification:**
 
-- Route tests cover all seven routes, unknown-route fallback, removed standalone routes, direct hash navigation, and active navigation.
+- Route tests cover all six routes, unknown-route fallback, removed standalone routes and Budget route, direct hash navigation, and active navigation.
 - Settings tests cover defaults, valid options, persistence, and Monday–Sunday productivity independence.
 - Migration tests cover every existing collection and sample flag, legacy budgets/goals, old task IDs and events, malformed input, and failed writes without destroying the readable v1 value.
 - Import/export tests cover valid round trips, malformed/unsupported files, validation failures, and explicit replacement semantics.
@@ -73,19 +73,23 @@ These are foundations, not proof that Budgets or Goals are implemented. Calendar
 
 ## Phase 4 — Finances and budgets
 
-**Grouped work:** Preserve integer-cent transactions and categories; improve transaction period/type/category filters and clearly labelled monthly/all-time totals. Add overall and category-specific monthly budget CRUD. Derive budget spending from matching expense transactions; never persist running totals.
+**Status:** Complete. Transactions and overall/category monthly budgets share the Financiën destination. Budget and chart values derive from the existing transaction and budget collections; no storage schema change or migration was required.
+
+**Grouped work:** Preserve integer-cent transactions and categories; provide transaction period/type/category filters and clearly labelled monthly/all-time totals. Provide overall and category-specific monthly budget CRUD. Derive budget spending from matching expense transactions; never persist running totals.
 
 **Tests and verification:**
 
 - Transaction CRUD, invalid description/category/date/type/amount, one-cent values, and integer-cent persistence.
 - Monthly and all-time calculations at month/year boundaries and with empty collections.
 - Overall/category budgets include only matching expenses and handle exact limit, under-budget, and overspending cases.
-- Migration of existing category transactions and overall monthly budgets.
+- Existing storage tests continue to validate transaction and overall monthly budget records without a migration.
 - Mobile forms, filters, budget states, and accessible summaries.
 
 ## Phase 5 — Goals and integrated summaries
 
-**Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Keep useful derived information in the relevant sections: weekly task productivity and scheduled activity in Dashboard/Tasks & Planning, finance and budget summaries in Finances/Budgets, and current goal progress in Goals. Integrate source data into Dashboard with useful links and honest empty states; do not add a standalone Statistics page.
+**Status:** Goals remains unfinished and is the next page to be developed only after approval.
+
+**Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Keep useful derived information in the relevant sections: weekly task productivity and scheduled activity in Dashboard/Tasks & Planning, finance and budget summaries in Finances, and current goal progress in Goals. Integrate source data into Dashboard with useful links and honest empty states; do not add a standalone Statistics page.
 
 **Tests and verification:**
 
@@ -101,7 +105,7 @@ These are foundations, not proof that Budgets or Goals are implemented. Calendar
 
 **Tests and verification:**
 
-- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`; confirm there are exactly seven routes and no standalone Calendar/Statistics navigation.
+- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`; confirm there are exactly six routes, budgets are reachable inside Financiën, and no standalone Calendar/Statistics navigation exists.
 - Verify user-controlled text is displayed safely in every section and import/export flow.
 - Test browser storage unavailable/quota errors and confirm data remains intact after failed operations.
 - Manually test essential flows in current Chrome and Firefox and on a real phone; record results.
@@ -110,10 +114,10 @@ These are foundations, not proof that Budgets or Goals are implemented. Calendar
 
 ## Main delivery risks
 
-- **Scope growth:** Keep the approved seven-page structure and defer features that do not satisfy a defined acceptance criterion.
+- **Scope growth:** Keep the approved six-destination structure and defer features that do not satisfy a defined acceptance criterion.
 - **Migration/data loss:** A storage schema change can affect every section. Complete and test migration before exposing new write paths.
 - **Planning/recurrence complexity:** Local dates, month-end recurrence, and daylight-saving changes need explicit tests.
-- **Category ambiguity:** Existing transaction categories are free text. Define normalization and category-budget matching consistently before implementation.
+- **Category ambiguity:** Existing transaction categories are free text. Category-budget matching uses the stored category string exactly; changes to category normalization require a separate decision and tests.
 - **localStorage limits:** It is synchronous, local to one browser, and can be unavailable or full. Export/import improves portability but is not cloud backup.
 - **Summary correctness:** Derived productivity, finance, budget, and goal summaries must use source records and must not imply historical goal data that was never stored.
 - **Responsive navigation:** Seven destinations still require deliberate mobile navigation and keyboard behavior.

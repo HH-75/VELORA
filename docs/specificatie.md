@@ -5,7 +5,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 4.0
+- **Version:** 5.0
 - **Status:** Approved target scope; implementation is incremental
 
 ---
@@ -14,7 +14,7 @@
 
 Velora is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
 
-The approved target has seven sections: Dashboard, Tasks, Notes, Finances, Budgets, Goals, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Existing working functionality and user data must be preserved while the target is implemented. A section is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
+The approved target has six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
 
 There is no backend, user account, remote database, bank connection, payment execution, or cloud synchronization. Use no framework or external runtime dependency. Keep all personal records in browser `localStorage`.
 
@@ -33,15 +33,14 @@ The implementation sequence and phase-specific verification requirements are in 
 
 ## 3. Navigation and shared interactions
 
-The application has seven hash-based destinations, in this order:
+The application has six hash-based destinations, in this order:
 
 1. Dashboard
 2. Tasks
 3. Notes
 4. Finances
-5. Budgets
-6. Goals
-7. Settings
+5. Goals
+6. Settings
 
 On desktop, use a persistent sidebar with a clear active route and Settings visually separated as a utility destination. On narrow screens, provide a compact, keyboard-operable navigation disclosure; choosing a route closes it and updates the page title and active state. Direct links, browser back/forward, and unknown-route fallback to Dashboard must work.
 
@@ -75,27 +74,23 @@ Users can create, view, update, and delete plain-text notes. A note requires a n
 
 Rich text, attachments, collaborative editing, and synchronization are out of scope.
 
-### 4.4 Finances
+### 4.4 Finances and budgets
 
 Users can create, view, update, and delete income and expense transactions. A transaction has a non-empty description, type, positive amount, category, and valid local date. Store amounts as positive safe integer cents; type determines whether the amount increases or decreases the balance. Validate before saving.
 
 Provide transaction filtering by period, type, and category, plus monthly and all-time totals with their period clearly labelled. Derive totals and useful expense/income breakdowns from transaction records. Dashboard financial charts and summaries remain in their relevant context; there is no standalone Statistics destination. Use EUR as the default display currency; do not connect to banks or execute payments.
 
-### 4.5 Budgets
+Users can also create, view, update, and delete monthly budgets in this same destination. A budget has a month and a positive safe integer-cent limit. It may apply to all spending or to one transaction category. Allow at most one overall budget and one budget per category for each month. For category budgets, compare only expense transactions in that category and month. Show spent, remaining, or exceeded amounts without changing the source transactions. The existing monthly budget record without a category remains an overall budget. There is no rollover, bank connection, or automated transaction import.
 
-Users can create, view, update, and delete monthly budgets. A budget has a month and a positive safe integer-cent limit. It may apply to all spending or to one transaction category. For category budgets, compare only expense transactions in that category and month. Show spent, remaining, or exceeded amounts without changing the source transactions.
-
-The existing monthly budget record without a category remains an overall budget. There is no rollover, bank connection, or automated transaction import.
-
-### 4.6 Goals
+### 4.5 Goals
 
 Users can create, view, update, and delete goals. A goal has a non-empty title, non-negative current and target values, and an optional unit and target date. A zero target displays “Niet ingesteld”; for a positive target, progress is current value divided by target value, capped at 100%.
 
 Progress is updated explicitly by the user. Goal values are not automatically inferred from task completion or finance records. This keeps goal semantics understandable and prevents misleading totals.
 
-Useful calculations remain with the workflows they describe: weekly productivity and scheduled activity in Dashboard and Tasks & Planning; transaction and budget summaries in Finances and Budgets; and current progress in Goals. These values derive from shared source records and are not stored separately. Do not add a standalone Statistics page.
+Useful calculations remain with the workflows they describe: weekly productivity and scheduled activity in Dashboard and Tasks & Planning; transaction and budget summaries in Finances; and current progress in Goals. These values derive from shared source records and are not stored separately. Do not add a standalone Statistics page.
 
-### 4.7 Settings
+### 4.6 Settings
 
 Settings persist locally and provide only application preferences and data controls:
 
@@ -112,7 +107,7 @@ Settings remain Dutch-only. There are no accounts, sync controls, remote service
 
 ### 5.1 Existing storage
 
-The current application uses the `velora.applicationData.v1` localStorage key with `schemaVersion: 1`. The current state contains `tasks`, `taskEvents`, `appointments`, `transactions`, `budgets`, `goals`, `notes`, settings, and a `sampleDataLoaded` flag.
+The current application stores schema version 2 under `velora.applicationData.v2`. It can migrate a legacy record from `velora.applicationData.v1`, which uses `schemaVersion: 1`. The current state contains `tasks`, `taskEvents`, `appointments`, `transactions`, `budgets`, `goals`, `notes`, settings, and a `sampleDataLoaded` flag.
 
 The expanded implementation must introduce an explicit, tested schema migration before changing the stored shape. When no expanded-format record exists, migrate the current v1 record without losing user data. Keep the original v1 value intact until the migrated value has passed validation and has been written successfully. If parsing, validation, or writing fails, report the error and do not replace the only readable copy. Never reload sample records merely because a user deleted them.
 

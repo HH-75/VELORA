@@ -10,7 +10,10 @@ test("monthly finance uses stored integer cents and the selected local month", (
     { type: "expense", amountCents: 1250, date: "2026-12-04" },
     { type: "expense", amountCents: 800, date: "2027-01-01" }
   ];
-  const result = getMonthlyFinance(transactions, [{ month: "2026-12", amountCents: 9000 }], "2026-12");
+  const result = getMonthlyFinance(transactions, [
+    { month: "2026-12", amountCents: 1000, category: "Boodschappen" },
+    { month: "2026-12", amountCents: 9000 }
+  ], "2026-12");
   assert.equal(result.incomeCents, 10000);
   assert.equal(result.expenseCents, 1250);
   assert.equal(result.balanceCents, 8750);

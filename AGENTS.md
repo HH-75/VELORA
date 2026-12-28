@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-Velora is a Dutch-language personal productivity application with seven approved target sections: Dashboard, Tasks, Notes, Finances, Budgets, Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 4.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+Velora is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
@@ -28,7 +28,8 @@ Velora/ (Git metadata omitted)
 │       ├── 0004-task-completion-history.md
 │       ├── 0005-reduced-project-scope.md
 │       ├── 0006-expanded-application-scope.md
-│       └── 0007-seven-page-application-scope.md
+│       ├── 0007-seven-page-application-scope.md
+│       └── 0008-combined-finances-and-budgets.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── Velora-logo1.png
@@ -74,7 +75,7 @@ Velora/ (Git metadata omitted)
     └── tasks.test.js
 ```
 
-The app exposes seven approved hash-based routes. Dashboard, Tasks & Planning, Notes, Finances, and Settings are implemented; Budgets and Goals remain placeholders. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
+The app exposes six approved hash-based routes. Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings are implemented; Goals remains a placeholder. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
 
 ## Technology, language, and scope
 
@@ -84,7 +85,7 @@ The app exposes seven approved hash-based routes. Dashboard, Tasks & Planning, N
 - Keep documentation, code, identifiers, filenames, and comments in English.
 - Preserve the dark navy, purple, and magenta design and the existing images.
 - The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Tasks & Planning retains day, week, and month planning. Editable sections use page modules and domain logic for CRUD.
-- Implement the approved seven-section target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
+- Implement the approved six-destination target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
 
 ## Architecture and safety
 
