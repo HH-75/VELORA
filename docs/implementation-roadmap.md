@@ -1,29 +1,30 @@
 # Velora Implementation Roadmap
 
-This roadmap implements the approved target in [specificatie.md](specificatie.md) while preserving the current vanilla JavaScript architecture and local data. The current application is not yet the nine-section target; complete phases in order and keep the README implementation status factual.
+This roadmap implements the approved seven-section target in [specificatie.md](specificatie.md) and [ADR 0007](beslissingen/0007-seven-page-application-scope.md) while preserving the current vanilla JavaScript architecture and local data. Complete phases in order and keep the README implementation status factual.
 
 ## Existing foundations to preserve
 
-- Six implemented sections with shared page state/save callbacks: `js/router.js`, `js/app.js`, and `js/pages/`.
+- Five implemented sections with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, Finances, and Settings.
 - Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
 - Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
+- Shared calendar-event derivation and Dashboard/Tasks planning: `js/domain/calendar.js`, `js/domain/appointments.js`.
 - Dashboard summaries, weekly productivity, monthly finance calculations, and goal progress: `js/domain/dashboard.js`, `js/domain/statistics.js`, `js/domain/goals.js`.
 - Existing appointment, budget, goal, preference, and sample-data records: `js/storage.js`, `js/data/sampleData.js`.
 - Node's built-in test suite and existing no-build setup.
 
-These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or Settings are implemented. Inspect the legacy logic against the version 3 rules before exposing it.
+These are foundations, not proof that Budgets or Goals are implemented. Calendar and Statistics are not standalone destinations; retain shared scheduling and calculations in the relevant sections. Inspect legacy logic against the version 4 rules before exposing it.
 
 ## Dependencies between sections
 
 1. Navigation, settings, validated state, and migration are prerequisites for adding sections safely.
-2. Calendar depends on task occurrence rules and appointment records. Task calendar entries must derive from tasks.
+2. Tasks & Planning depends on task occurrence rules and appointment records. Scheduled task entries must derive from tasks.
 3. Budgets depend on transaction dates, categories, and expense calculations.
-4. Statistics depend on stable task history, finance, budget, and goal semantics.
-5. Dashboard expansion follows the source-section behavior so its summaries do not invent or duplicate data.
+4. Cross-section summaries depend on stable task history, finance, budget, and goal semantics.
+5. Dashboard summaries follow the source-section behavior so they do not invent or duplicate data.
 
 ## Phase 0 — Confirm the target and interaction contracts
 
-**Grouped work:** Treat this approved specification and ADR 0006 as the scope baseline. Before implementation, agree on the navigation behavior, mobile menu interaction, record fields, import replacement behavior, and acceptance criteria for each phase. Record any later scope changes in a new decision record rather than silently expanding this plan.
+**Grouped work:** Treat this approved specification and ADR 0007 as the scope baseline. Before implementation, agree on the navigation behavior, mobile menu interaction, record fields, import replacement behavior, and acceptance criteria for each phase. Record any later scope changes in a new decision record rather than silently expanding this plan.
 
 **Tests and verification:**
 
@@ -33,31 +34,31 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 
 ## Phase 1 — Shared shell, navigation, settings, and safe migration
 
-**Status:** Complete. The shared nine-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
+**Status:** Complete. The shared seven-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
 
-**Grouped work:** Add all nine route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, Calendar week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
+**Grouped work:** Keep the seven route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, planning week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
 
 **Tests and verification:**
 
-- Route tests cover all nine routes, unknown-route fallback, direct hash navigation, and active navigation.
+- Route tests cover all seven routes, unknown-route fallback, removed standalone routes, direct hash navigation, and active navigation.
 - Settings tests cover defaults, valid options, persistence, and Monday–Sunday productivity independence.
 - Migration tests cover every existing collection and sample flag, legacy budgets/goals, old task IDs and events, malformed input, and failed writes without destroying the readable v1 value.
 - Import/export tests cover valid round trips, malformed/unsupported files, validation failures, and explicit replacement semantics.
 - Keyboard tests cover navigation disclosure, route selection, focus visibility, and Settings controls.
 
-## Phase 2 — Tasks, planning, and Calendar
+## Phase 2 — Tasks & Planning and shared calendar activity
 
-**Status:** Complete in code. Tasks expose priority and recurrence controls; Calendar has month, week, and agenda views, navigation, appointment CRUD, and task links. Automated coverage passes; visual browser/device checks remain part of Phase 6.
+**Status:** Tasks & Planning is implemented with task CRUD, recurrence, and day/week/month views. The standalone Calendar page has been removed under ADR 0007. Shared appointment data and derived activity remain visible in Dashboard and Tasks timelines; appointment CRUD is not currently exposed in the interface.
 
-**Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Add Calendar month, week, and agenda views, period navigation, appointment CRUD, and task links/editing. Render task occurrences from the task source records and appointments from their own collection. Support the Calendar week-start preference without changing productivity's fixed Monday–Sunday definition.
+**Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Provide day, week, and month planning, date navigation, and chronological task/appointment activity. Render task occurrences from task source records and appointments from their existing collection. Support the planning week-start preference without changing productivity's fixed Monday–Sunday definition.
 
 **Tests and verification:**
 
 - Task CRUD, blank title, invalid date/time, priority, recurrence, and edit behavior.
-- Completion/reopening history remains append-only and shared between Tasks, Calendar, and Dashboard.
+- Completion/reopening history remains append-only and shared between Tasks & Planning and Dashboard.
 - Daily/weekly/monthly recurrence boundaries, month-end clamping, local date handling, and daylight-saving transitions.
-- Appointment CRUD, invalid records, Calendar period boundaries, task/appointment coexistence, and empty states.
-- Keyboard and responsive checks for month/week/agenda views and task interactions.
+- Shared calendar event derivation preserves task/appointment coexistence, appointment records, and empty states.
+- Keyboard and responsive checks for day/week/month planning views and task interactions.
 
 ## Phase 3 — Notes and finding saved information
 
@@ -82,15 +83,15 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 - Migration of existing category transactions and overall monthly budgets.
 - Mobile forms, filters, budget states, and accessible summaries.
 
-## Phase 5 — Goals, Statistics, and Dashboard integration
+## Phase 5 — Goals and integrated summaries
 
-**Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Expand Statistics with weekly task productivity, monthly finance trends, budget comparisons, and current goal progress. Then integrate the new source data into Dashboard with useful links and honest empty states.
+**Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Keep useful derived information in the relevant sections: weekly task productivity and scheduled activity in Dashboard/Tasks & Planning, finance and budget summaries in Finances/Budgets, and current goal progress in Goals. Integrate source data into Dashboard with useful links and honest empty states; do not add a standalone Statistics page.
 
 **Tests and verification:**
 
 - Goal CRUD and validation, negative values, zero targets, optional fields, and progress above target.
 - Productivity distinct-occurrence counting, same-week completion/due rule, Monday–Sunday boundaries, repeated events, and no-due state.
-- Monthly finance and budget statistics derive from transaction/budget records and handle empty periods.
+- Monthly finance and budget summaries derive from transaction/budget records and handle empty periods.
 - Dashboard summaries update after source-record changes and do not persist or fabricate derived totals.
 - Accessibility and responsive checks for charts/visual summaries; provide a text equivalent for non-text visualizations.
 
@@ -100,7 +101,7 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 
 **Tests and verification:**
 
-- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`.
+- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`; confirm there are exactly seven routes and no standalone Calendar/Statistics navigation.
 - Verify user-controlled text is displayed safely in every section and import/export flow.
 - Test browser storage unavailable/quota errors and confirm data remains intact after failed operations.
 - Manually test essential flows in current Chrome and Firefox and on a real phone; record results.
@@ -109,10 +110,10 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 
 ## Main delivery risks
 
-- **Scope growth:** Nine sections can exceed a student-sized delivery. Keep phase boundaries and defer features that do not satisfy a defined acceptance criterion.
+- **Scope growth:** Keep the approved seven-page structure and defer features that do not satisfy a defined acceptance criterion.
 - **Migration/data loss:** A storage schema change can affect every section. Complete and test migration before exposing new write paths.
-- **Calendar/recurrence complexity:** Local dates, month-end recurrence, and daylight-saving changes need explicit tests.
+- **Planning/recurrence complexity:** Local dates, month-end recurrence, and daylight-saving changes need explicit tests.
 - **Category ambiguity:** Existing transaction categories are free text. Define normalization and category-budget matching consistently before implementation.
 - **localStorage limits:** It is synchronous, local to one browser, and can be unavailable or full. Export/import improves portability but is not cloud backup.
-- **Analytics correctness:** Statistics must derive from source records and must not imply historical goal data that was never stored.
-- **Responsive navigation:** Nine destinations require deliberate mobile navigation and keyboard behavior, not simply adding more links to the current narrow bar.
+- **Summary correctness:** Derived productivity, finance, budget, and goal summaries must use source records and must not imply historical goal data that was never stored.
+- **Responsive navigation:** Seven destinations still require deliberate mobile navigation and keyboard behavior.

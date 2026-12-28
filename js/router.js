@@ -3,7 +3,6 @@ import { renderDashboard } from "./pages/dashboard.js";
 import { renderTasks } from "./pages/tasks.js";
 import { renderNotes } from "./pages/notes.js";
 import { renderFinances } from "./pages/finances.js";
-import { renderCalendar } from "./pages/calendar.js";
 import { renderSettings } from "./pages/settings.js";
 
 export const routes = {
@@ -16,11 +15,6 @@ export const routes = {
     title: "Taken",
     subtitle: "Plan en volg je taken.",
     symbol: "✓"
-  },
-  calendar: {
-    title: "Kalender",
-    subtitle: "Bekijk je planning op datum.",
-    symbol: "▦"
   },
   notes: {
     title: "Notities",
@@ -42,11 +36,6 @@ export const routes = {
     subtitle: "Volg je doelen en voortgang.",
     symbol: "◎"
   },
-  statistics: {
-    title: "Statistieken",
-    subtitle: "Bekijk inzichten uit je eigen gegevens.",
-    symbol: "▥"
-  },
   settings: {
     title: "Instellingen",
     subtitle: "Pas Velora aan en beheer je lokale gegevens.",
@@ -57,7 +46,6 @@ export const routes = {
 const pageRenderers = {
   dashboard: renderDashboard,
   tasks: renderTasks,
-  calendar: renderCalendar,
   notes: renderNotes,
   finances: renderFinances
 };

@@ -5,7 +5,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 3.0
+- **Version:** 4.0
 - **Status:** Approved target scope; implementation is incremental
 
 ---
@@ -14,7 +14,7 @@
 
 Velora is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
 
-The approved target has nine sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. Existing working functionality and user data must be preserved while the target is implemented. A section is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
+The approved target has seven sections: Dashboard, Tasks, Notes, Finances, Budgets, Goals, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Existing working functionality and user data must be preserved while the target is implemented. A section is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
 
 There is no backend, user account, remote database, bank connection, payment execution, or cloud synchronization. Use no framework or external runtime dependency. Keep all personal records in browser `localStorage`.
 
@@ -28,26 +28,24 @@ The implementation sequence and phase-specific verification requirements are in 
 - Support desktop, tablet, and mobile layouts. Every section and primary action must remain usable by keyboard and touch.
 - Provide visible focus, readable contrast, semantic landmarks and headings, accessible names for controls, and clear announcements for validation and save failures.
 - Default date display is DD/MM/YYYY and time display is 24-hour. Settings may offer the existing supported alternatives: YYYY-MM-DD and 12-hour time. Stored dates remain ISO local-date keys.
-- The default calendar week starts Monday. A user preference may change the Calendar's displayed week start; weekly productivity statistics always use Monday through Sunday.
+- The default planning week starts Monday. A user preference may change the week start in Tasks & Planning; the Dashboard mini-calendar remains Monday-first, and weekly productivity always uses Monday through Sunday.
 - Keep the interface Dutch-only. A language selector is not part of this scope.
 
 ## 3. Navigation and shared interactions
 
-The application has nine hash-based destinations, in this order:
+The application has seven hash-based destinations, in this order:
 
 1. Dashboard
 2. Tasks
-3. Calendar
-4. Notes
-5. Finances
-6. Budgets
-7. Goals
-8. Statistics
-9. Settings
+3. Notes
+4. Finances
+5. Budgets
+6. Goals
+7. Settings
 
 On desktop, use a persistent sidebar with a clear active route and Settings visually separated as a utility destination. On narrow screens, provide a compact, keyboard-operable navigation disclosure; choosing a route closes it and updates the page title and active state. Direct links, browser back/forward, and unknown-route fallback to Dashboard must work.
 
-All pages use the shared application state and save callback. A successful edit on one page is reflected on every other page that summarizes or displays the same record. Dashboard cards and statistics link to the relevant source section where practical. Do not copy records or store derived totals solely to render summaries.
+All pages use the shared application state and save callback. A successful edit on one page is reflected on every other page that summarizes or displays the same record. Dashboard summaries link to the relevant source section where practical. Do not copy records or store derived totals solely to render summaries.
 
 ## 4. Application sections
 
@@ -61,64 +59,49 @@ The Dashboard is an overview, not a second source of records. Show:
 - Current-calendar-month income, expenses, and net change, with a clear empty-data state.
 - Current-month budget use when a matching budget exists.
 - Goal progress when goals exist.
-- Current-week productivity, using Monday through Sunday regardless of the Calendar week-start preference.
+- Current-week productivity, using Monday through Sunday regardless of the planning week-start preference.
 
 Provide useful empty/unavailable states and clearly identify sample data while any sample records remain. Summary actions update the underlying record and persist through the shared storage path.
 
-### 4.2 Tasks
+### 4.2 Tasks and planning
 
 Users can create, view, update, complete/reopen, and delete tasks. A task has a non-empty title and optional local due date, time, priority, and recurrence. Supported recurrence choices are none, daily, weekly, and monthly; monthly dates that do not exist in a month use that month's last day. Users can identify completed tasks and organize the list by due date and priority.
 
-Completion and reopening are separate history events. Each event has a unique ID, task occurrence ID, action, timestamp, and local date. The latest event determines the current state; reopening never deletes earlier events. Recurring occurrences have stable occurrence IDs. Calendar displays dated task occurrences from this same task data; it does not create duplicate calendar copies.
+Completion and reopening are separate history events. Each event has a unique ID, task occurrence ID, action, timestamp, and local date. The latest event determines the current state; reopening never deletes earlier events. Recurring occurrences have stable occurrence IDs. Day, week, and month planning displays dated task occurrences from the same task data; it does not create duplicate calendar copies. Shared appointments remain visible alongside tasks where scheduled activity is shown.
 
-### 4.3 Calendar
-
-Calendar displays dated tasks and appointments from their shared source records. Provide month, week, and agenda views, navigation between periods, and a clear current-date action. Users can create, view, update, and delete appointments with a non-empty title and valid local date and time. Selecting a task opens or links to its task editing flow; changing a task in Calendar updates the same task record.
-
-The Calendar week start follows Settings. Calendar view state is navigational UI state, not a duplicated record store. Recurring tasks are expanded from task recurrence rules; appointments do not recur in this release.
-
-### 4.4 Notes
+### 4.3 Notes
 
 Users can create, view, update, and delete plain-text notes. A note requires a non-empty title and body. Provide a simple text search across titles and bodies so users can find an existing note. Search does not modify or duplicate stored note content.
 
 Rich text, attachments, collaborative editing, and synchronization are out of scope.
 
-### 4.5 Finances
+### 4.4 Finances
 
 Users can create, view, update, and delete income and expense transactions. A transaction has a non-empty description, type, positive amount, category, and valid local date. Store amounts as positive safe integer cents; type determines whether the amount increases or decreases the balance. Validate before saving.
 
-Provide transaction filtering by period, type, and category, plus monthly and all-time totals with their period clearly labelled. Derive totals from transaction records. Use EUR as the default display currency; do not connect to banks or execute payments.
+Provide transaction filtering by period, type, and category, plus monthly and all-time totals with their period clearly labelled. Derive totals and useful expense/income breakdowns from transaction records. Dashboard financial charts and summaries remain in their relevant context; there is no standalone Statistics destination. Use EUR as the default display currency; do not connect to banks or execute payments.
 
-### 4.6 Budgets
+### 4.5 Budgets
 
 Users can create, view, update, and delete monthly budgets. A budget has a month and a positive safe integer-cent limit. It may apply to all spending or to one transaction category. For category budgets, compare only expense transactions in that category and month. Show spent, remaining, or exceeded amounts without changing the source transactions.
 
 The existing monthly budget record without a category remains an overall budget. There is no rollover, bank connection, or automated transaction import.
 
-### 4.7 Goals
+### 4.6 Goals
 
 Users can create, view, update, and delete goals. A goal has a non-empty title, non-negative current and target values, and an optional unit and target date. A zero target displays “Niet ingesteld”; for a positive target, progress is current value divided by target value, capped at 100%.
 
 Progress is updated explicitly by the user. Goal values are not automatically inferred from task completion or finance records. This keeps goal semantics understandable and prevents misleading totals.
 
-### 4.8 Statistics
+Useful calculations remain with the workflows they describe: weekly productivity and scheduled activity in Dashboard and Tasks & Planning; transaction and budget summaries in Finances and Budgets; and current progress in Goals. These values derive from shared source records and are not stored separately. Do not add a standalone Statistics page.
 
-Statistics derive from the same task, transaction, budget, and goal records as the other sections:
-
-- Task productivity by week, with distinct due occurrences counted once. A task occurrence is productive for a week if it has at least one completion event in that Monday–Sunday week and was due in that same week.
-- Finance totals and income/expense trends grouped by calendar month.
-- Budget use compared with actual expense transactions for the matching month and scope.
-- Current goal progress where goal data exists.
-
-Show the selected period, explain unavailable states, and do not fabricate historical goal progress. Historical goal trends require a separately approved history model and are not part of this specification.
-
-### 4.9 Settings
+### 4.7 Settings
 
 Settings persist locally and provide only application preferences and data controls:
 
 - Date display: DD/MM/YYYY or YYYY-MM-DD.
 - Time display: 24-hour or 12-hour.
-- Calendar week start: Monday or Sunday. This preference does not change the Monday–Sunday productivity calculation.
+- Planning week start: Monday or Sunday. This preference affects Tasks & Planning views, not the Dashboard mini-calendar or the Monday–Sunday productivity calculation.
 - Comfortable or compact content density while preserving the dark navy and purple visual identity.
 - Export and validated import of a Velora JSON data file.
 - Clear all local Velora data after explicit confirmation.
@@ -175,7 +158,7 @@ Pages use the shared application state and save callback; they do not own persis
 
 ### 8.1 Functional coverage
 
-Automated tests must cover CRUD and validation for each editable record type; route behavior; persistence and migration; storage failures; and safe handling of user text. All eight content sections plus Settings must be reachable and usable at supported viewport sizes.
+Automated tests must cover CRUD and validation for each editable record type; route behavior; persistence and migration; storage failures; and safe handling of user text. All six content sections plus Settings must be reachable and usable at supported viewport sizes.
 
 ### 8.2 Business rules and edge cases
 
@@ -186,7 +169,7 @@ Maintain automated coverage for at least these independent rules:
 - Transaction validation rejects non-positive/non-integer-cent values; income, expenses, and balances derive correctly, including one-cent and empty cases.
 - Monthly and category budgets include only matching expense transactions and handle empty, exact-limit, and exceeded cases.
 - Goal progress rejects negative values, handles zero targets, and caps at 100%.
-- Local date/time conversion, Calendar week preference, and date boundaries remain correct around month/year transitions and daylight-saving changes.
+- Local date/time conversion, planning week preference, and date boundaries remain correct around month/year transitions and daylight-saving changes.
 
 ### 8.3 Compatibility, accessibility, and release checks
 

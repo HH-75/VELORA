@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getRouteKey, routes } from "../js/router.js";
 
-test("the route table contains all nine approved sections in navigation order", () => {
-  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "calendar", "notes", "finances", "budgets", "goals", "statistics", "settings"]);
+test("the route table contains the seven approved sections in navigation order", () => {
+  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances", "budgets", "goals", "settings"]);
 });
 
 test("valid route hashes resolve and unknown hashes fall back to Dashboard", () => {
@@ -12,6 +12,8 @@ test("valid route hashes resolve and unknown hashes fall back to Dashboard", () 
     assert.equal(getRouteKey("#/" + routeKey), routeKey);
   }
   assert.equal(getRouteKey("#/unknown"), "dashboard");
+  assert.equal(getRouteKey("#/calendar"), "dashboard");
+  assert.equal(getRouteKey("#/statistics"), "dashboard");
   assert.equal(getRouteKey(""), "dashboard");
 });
 
@@ -24,18 +26,33 @@ test("sidebar links match every approved route and the mobile menu controls the 
   assert.match(html, /class="skip-link" href="#page-content"/);
 });
 
-test("Calendar has an interactive renderer and the remaining unfinished destinations retain the safe placeholder", async () => {
+test("standalone Calendar and Statistics pages are removed while shared calendar logic remains", async () => {
   const source = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
   const router = await readFile(new URL("../js/router.js", import.meta.url), "utf8");
-  const calendar = await readFile(new URL("../js/pages/calendar.js", import.meta.url), "utf8");
   const calendarDomain = await readFile(new URL("../js/domain/calendar.js", import.meta.url), "utf8");
+  const dashboardDomain = await readFile(new URL("../js/domain/dashboard.js", import.meta.url), "utf8");
+  const dashboard = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
+  const tasks = await readFile(new URL("../js/pages/tasks.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../css/styles.css", import.meta.url), "utf8");
   assert.match(source, /Deze sectie is nog niet beschikbaar/);
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
-  assert.match(router, /calendar:\s*renderCalendar/);
-  assert.match(calendar, /createAppointment/);
+  assert.doesNotMatch(router, /renderCalendar|calendar:|statistics:/);
+  assert.doesNotMatch(html, /data-route="calendar"|data-route="statistics"|icon-calendar|icon-statistics/);
+  assert.doesNotMatch(css, /\.calendar-(?:view|page|toolbar|layout|panel)\b/);
   assert.match(calendarDomain, /getTaskOccurrences/);
-  assert.doesNotMatch(calendar, /innerHTML/);
+  assert.match(dashboard, /getDashboardData/);
+  assert.match(dashboardDomain, /getCalendarEvents/);
+  assert.match(tasks, /getCalendarEvents/);
+  assert.match(css, /\.dashboard-calendar-card\s*\{/);
+});
+
+test("unfinished Budgets and Goals still use the safe placeholder", async () => {
+  const source = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
+  assert.match(source, /Deze sectie is nog niet beschikbaar/);
+  assert.match(source, /textContent/);
+  assert.doesNotMatch(source, /innerHTML/);
 });
 
 test("task editing links can preserve the selected task through a route query", () => {

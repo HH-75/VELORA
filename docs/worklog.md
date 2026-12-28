@@ -39,6 +39,16 @@
 - **Limitations:** The supplied mountain asset is photographic, while the reference background is stylized; the existing asset was preserved and used as required. Manual checks in Chrome, Firefox, and on a real phone remain outstanding.
 - **Delivery status:** No commit or push was made.
 
+## 2026-12-28 — Seven-page scope adjustment
+
+- **Time:** 15:56:17 CET, verified from the local system clock.
+- **Tools:** GitHub Copilot in VS Code, PowerShell, ripgrep, Node.js, Git, and the integrated browser.
+- **Main task:** Remove the standalone Calendar and Statistics destinations while preserving shared scheduling, productivity, financial summaries, stored data, and the seven-page application scope.
+- **Work completed:** Removed the Calendar renderer, route, sidebar entry, icon symbol, and its exclusive CSS rules; removed the Statistics route and sidebar entry; updated route tests for seven destinations, removed-route fallback, and preserved shared calendar behavior. Revised the specification to version 4.0, roadmap, ADR 0006 status, new ADR 0007, AGENTS guidance, and README. Shared calendar/appointment and productivity domain modules, Dashboard mini-calendar, task planning views, finance charts/calculations, and record storage remain unchanged. Preserved the owner-approved reference image deletions and replacement.
+- **Verification:** All 68 automated tests passed. JavaScript syntax checks passed for all 33 files; `git diff --check` passed. No standalone `.calendar-*` rules remain in `css/styles.css`; Dashboard `.dashboard-calendar-*` and Tasks planning styles remain. In the isolated preview at `127.0.0.1:8766`, all seven active routes rendered and the two removed routes fell back to Dashboard; Dashboard mini-calendar and Tasks day/week/month tabs were present. Tasks showed no horizontal overflow at widths 320, 375, 768, 1024, and 1672px; no browser console errors were observed. The school Edge profile and `127.0.0.1:5500` were not accessed.
+- **Issues and solutions:** The stylesheet initially returned Windows error 1224 while mapped open; the user released the file and the targeted patch then succeeded. Python was unavailable, so an existing isolated Node-based local preview was reused. No browser data was reset or modified; no images were restored or deleted by this work.
+- **Delivery status:** Complete; no commit or push was made.
+
 ## 2026-12-28 — Tasks & Planning reconstruction
 
 - **Time:** 15:20:31 CET, verified from the local system clock.

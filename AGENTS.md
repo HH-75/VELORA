@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-Velora is a Dutch-language personal productivity application with nine approved target sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 3.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+Velora is a Dutch-language personal productivity application with seven approved target sections: Dashboard, Tasks, Notes, Finances, Budgets, Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 4.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
@@ -15,7 +15,8 @@ Velora/ (Git metadata omitted)
 ├── README.md
 ├── index.html
 ├── css/
-│   └── styles.css
+│   ├── styles.css
+│   └── tasks.css
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
@@ -26,14 +27,15 @@ Velora/ (Git metadata omitted)
 │       ├── 0003-language-and-project-conventions.md
 │       ├── 0004-task-completion-history.md
 │       ├── 0005-reduced-project-scope.md
-│       └── 0006-expanded-application-scope.md
+│       ├── 0006-expanded-application-scope.md
+│       └── 0007-seven-page-application-scope.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── Velora-logo1.png
 │   ├── Velora-app-icon.png
 │   ├── background pic/
 │   │   └── Paarse zonsondergang boven besneeuwde bergen.png
-│   └── example picture's/ (eight supplied reference screenshots)
+│   └── example picture's/ (six current page references)
 ├── js/
 │   ├── app.js
 │   ├── router.js
@@ -42,6 +44,8 @@ Velora/ (Git metadata omitted)
 │   ├── data/
 │   │   └── sampleData.js
 │   ├── domain/
+│   │   ├── appointments.js
+│   │   ├── calendar.js
 │   │   ├── dashboard.js
 │   │   ├── dates.js
 │   │   ├── finances.js
@@ -57,6 +61,8 @@ Velora/ (Git metadata omitted)
 │       ├── settings.js
 │       └── tasks.js
 └── tests/
+    ├── appointments.test.js
+    ├── calendar.test.js
     ├── calculations.test.js
     ├── dashboard.test.js
     ├── finances.test.js
@@ -68,7 +74,7 @@ Velora/ (Git metadata omitted)
     └── tasks.test.js
 ```
 
-The app exposes all nine approved hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics remain placeholders. The repository has no package manifest or build step. Some domain modules and sample fields remain from the earlier wider scope; inspect and reuse them only when they satisfy the current specification.
+The app exposes seven approved hash-based routes. Dashboard, Tasks & Planning, Notes, Finances, and Settings are implemented; Budgets and Goals remain placeholders. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
 
 ## Technology, language, and scope
 
@@ -77,8 +83,8 @@ The app exposes all nine approved hash-based routes. Dashboard, Tasks, Notes, Fi
 - Keep all interface labels, instructions, validation messages, empty states, and generated user-facing text in Dutch. User-entered content may be in any language.
 - Keep documentation, code, identifiers, filenames, and comments in English.
 - Preserve the dark navy, purple, and magenta design and the existing images.
-- The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Editable sections use page modules and domain logic for CRUD.
-- Implement the approved nine-section target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
+- The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Tasks & Planning retains day, week, and month planning. Editable sections use page modules and domain logic for CRUD.
+- Implement the approved seven-section target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
 
 ## Architecture and safety
 

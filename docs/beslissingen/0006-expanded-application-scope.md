@@ -1,6 +1,8 @@
 # ADR 0006: Expanded Application Scope
 
-**Status:** Accepted
+**Status:** Superseded in part by ADR 0007
+
+This decision's nine-section target and standalone Calendar/Statistics destinations are superseded. Its technology, local-storage, data-preservation, and shared-domain principles remain in force.
 
 ## Context
 
