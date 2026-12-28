@@ -91,6 +91,7 @@ function createPlaceholder(route) {
 export function renderRoute(route) {
   document.querySelector(".finance-header-toolbar")?.remove();
   document.querySelector(".notes-header-toolbar")?.remove();
+  document.querySelector(".goals-header-toolbar")?.remove();
   const title = document.querySelector("#page-title");
   const subtitle = document.querySelector("#page-subtitle");
   const content = document.querySelector("#page-content");

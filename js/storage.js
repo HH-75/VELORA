@@ -74,6 +74,10 @@ function isValidGoal(value) {
     Number.isFinite(value.currentValue) && value.currentValue >= 0 &&
     Number.isFinite(value.targetValue) && value.targetValue >= 0 &&
     (value.unit === undefined || value.unit === null || typeof value.unit === "string") &&
+    (value.description === undefined || value.description === null || typeof value.description === "string") &&
+    (value.category === undefined || ["personal", "study", "financial", "health"].includes(value.category)) &&
+    (value.status === undefined || ["active", "paused"].includes(value.status)) &&
+    (value.icon === undefined || ["target", "finance", "health", "study", "travel", "reading"].includes(value.icon)) &&
     isOptionalDate(value.targetDate) && isOptionalSampleFlag(value.isSample);
 }
 

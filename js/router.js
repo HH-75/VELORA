@@ -3,6 +3,7 @@ import { renderDashboard } from "./pages/dashboard.js";
 import { renderTasks } from "./pages/tasks.js";
 import { renderNotes } from "./pages/notes.js";
 import { renderFinances } from "./pages/finances.js";
+import { renderGoals } from "./pages/goals.js";
 import { renderSettings } from "./pages/settings.js";
 
 export const routes = {
@@ -27,8 +28,8 @@ export const routes = {
     symbol: "€"
   },
   goals: {
-    title: "Doelen",
-    subtitle: "Volg je doelen en voortgang.",
+    title: "Doelen & Voortgang",
+    subtitle: "Stel je doelen, volg je voortgang en bereik je ambities.",
     symbol: "◎"
   },
   settings: {
@@ -42,7 +43,8 @@ const pageRenderers = {
   dashboard: renderDashboard,
   tasks: renderTasks,
   notes: renderNotes,
-  finances: renderFinances
+  finances: renderFinances,
+  goals: renderGoals
 };
 
 export function getRouteKey(hash = "") {

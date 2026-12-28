@@ -49,13 +49,14 @@ test("standalone Calendar and Statistics pages are removed while shared calendar
   assert.match(css, /\.dashboard-calendar-card\s*\{/);
 });
 
-test("unfinished Goals still use the safe placeholder while budget management is in Finances", async () => {
+test("Goals use a page renderer while budget management remains in Finances", async () => {
   const source = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
   const financePage = await readFile(new URL("../js/pages/finances.js", import.meta.url), "utf8");
+  const router = await readFile(new URL("../js/router.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(source, /Deze sectie is nog niet beschikbaar/);
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
+  assert.match(router, /goals: renderGoals/);
   assert.match(financePage, /createBudgetForm/);
   assert.doesNotMatch(html, /data-route="budgets"|href="#\/budgets"/);
 });
