@@ -4,6 +4,7 @@ import { createStorage, LEGACY_STORAGE_KEY, STORAGE_KEY } from "../js/storage.js
 import { createSampleState } from "../js/data/sampleData.js";
 import { appendOccurrenceEvent, createTask, getTaskOccurrenceId } from "../js/domain/tasks.js";
 import { createTransaction } from "../js/domain/finances.js";
+import { createAppointment } from "../js/domain/appointments.js";
 
 function fakeStorage(initial = null, legacy = null) {
   const values = new Map();
@@ -60,6 +61,19 @@ test("income and expense transactions persist as integer cents", () => {
   assert.equal(restored.amountCents, 235);
   assert.equal(restored.type, "expense");
   assert.equal(restored.category, "Eten");
+});
+
+test("appointments persist with their validated local date and time", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = storage.load(new Date(2026, 11, 20));
+  const appointments = createAppointment(state.appointments, {
+    title: "Afspraak",
+    date: "2026-12-21",
+    time: "13:45"
+  });
+  storage.save({ ...state, appointments });
+  assert.deepEqual(storage.load().appointments, appointments);
 });
 
 test("older valid stored state without notes loads with an empty notes collection", () => {
@@ -268,7 +282,12 @@ test("created and completed tasks persist through storage reload", () => {
   const backing = fakeStorage();
   const storage = createStorage(backing);
   const state = storage.load(new Date(2026, 11, 20));
-  const tasks = createTask(state.tasks, { title: "Persistente taak", dueDate: "2026-12-21" });
+  const tasks = createTask(state.tasks, {
+    title: "Persistente taak",
+    dueDate: "2026-12-21",
+    priority: "high",
+    recurrence: "weekly"
+  });
   const createdTask = tasks[tasks.length - 1];
   const taskEvents = appendOccurrenceEvent(
     state.taskEvents,
@@ -280,6 +299,8 @@ test("created and completed tasks persist through storage reload", () => {
 
   const restored = storage.load();
   assert.equal(restored.tasks.find((task) => task.id === createdTask.id)?.title, "Persistente taak");
+  assert.equal(restored.tasks.find((task) => task.id === createdTask.id)?.priority, "high");
+  assert.equal(restored.tasks.find((task) => task.id === createdTask.id)?.recurrence, "weekly");
   assert.equal(restored.taskEvents.at(-1)?.taskOccurrenceId, getTaskOccurrenceId(createdTask));
   assert.equal(restored.taskEvents.at(-1)?.action, "completed");
 });

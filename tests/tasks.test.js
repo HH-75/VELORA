@@ -64,3 +64,47 @@ test("monthly recurrence clamps to the last valid date of February", () => {
   const occurrences = getTaskOccurrences(tasks, "2026-02-01", "2026-02-28");
   assert.deepEqual(occurrences.map((item) => item.dueDate), ["2026-02-28"]);
 });
+
+test("tasks create and update supported priority and recurrence values", () => {
+  const tasks = createTask([], {
+    title: "Wekelijkse planning",
+    dueDate: "2026-12-21",
+    priority: "high",
+    recurrence: "weekly"
+  });
+  assert.equal(tasks[0].priority, "high");
+  assert.equal(tasks[0].recurrence, "weekly");
+  const updated = updateTask(tasks, tasks[0].id, {
+    title: "Dagelijkse planning",
+    dueDate: "2026-12-21",
+    priority: "low",
+    recurrence: "daily"
+  });
+  assert.equal(updated[0].id, tasks[0].id);
+  assert.equal(updated[0].priority, "low");
+  assert.equal(updated[0].recurrence, "daily");
+  assert.throws(() => createTask([], { title: "Taak", priority: "urgent" }), /geldige prioriteit/);
+  assert.throws(() => createTask([], { title: "Taak", recurrence: "yearly" }), /geldige herhaling/);
+  assert.throws(() => createTask([], { title: "Taak", recurrence: "daily" }), /datum voor een herhalende taak/);
+});
+
+test("daily and weekly recurrence expand only occurrences in the requested date range", () => {
+  const tasks = [
+    { id: "daily", title: "Dagelijks", dueDate: "2026-12-20", recurrence: "daily" },
+    { id: "weekly", title: "Wekelijks", dueDate: "2026-12-14", recurrence: "weekly" }
+  ];
+  assert.deepEqual(
+    getTaskOccurrences(tasks, "2026-12-20", "2026-12-27").map(({ id, dueDate }) => [id, dueDate]),
+    [
+      ["daily", "2026-12-20"],
+      ["daily", "2026-12-21"],
+      ["weekly", "2026-12-21"],
+      ["daily", "2026-12-22"],
+      ["daily", "2026-12-23"],
+      ["daily", "2026-12-24"],
+      ["daily", "2026-12-25"],
+      ["daily", "2026-12-26"],
+      ["daily", "2026-12-27"]
+    ]
+  );
+});

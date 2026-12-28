@@ -3,6 +3,7 @@ import { renderDashboard } from "./pages/dashboard.js";
 import { renderTasks } from "./pages/tasks.js";
 import { renderNotes } from "./pages/notes.js";
 import { renderFinances } from "./pages/finances.js";
+import { renderCalendar } from "./pages/calendar.js";
 import { renderSettings } from "./pages/settings.js";
 
 export const routes = {
@@ -56,12 +57,13 @@ export const routes = {
 const pageRenderers = {
   dashboard: renderDashboard,
   tasks: renderTasks,
+  calendar: renderCalendar,
   notes: renderNotes,
   finances: renderFinances
 };
 
 export function getRouteKey(hash = "") {
-  const routeKey = hash.replace(/^#\/?/, "");
+  const routeKey = hash.replace(/^#\/?/, "").split("?")[0];
   return Object.hasOwn(routes, routeKey) ? routeKey : "dashboard";
 }
 
@@ -94,7 +96,9 @@ function renderCurrentRoute(state, persistState, options, shouldFocus = false) {
   if (routeKey === "settings") {
     renderSettings(state, persistState, options);
   } else {
-    pageRenderers[routeKey]?.(state, persistState);
+    const query = window.location.hash.split("?")[1] ?? "";
+    const taskId = routeKey === "tasks" ? new URLSearchParams(query).get("edit") : null;
+    pageRenderers[routeKey]?.(state, persistState, taskId);
   }
 
   if (shouldFocus) document.querySelector("#page-content")?.focus();

@@ -19,11 +19,41 @@ export function addLocalDays(dateKey, amount) {
   return toLocalDateKey(date);
 }
 
+export function addLocalMonths(dateKey, amount) {
+  const date = fromLocalDateKey(dateKey);
+  if (!date) return null;
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + amount);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12).getDate();
+  date.setDate(Math.min(day, lastDay));
+  return toLocalDateKey(date);
+}
+
 export function getWeekRange(dateKey, firstDay = 1) {
   const date = fromLocalDateKey(dateKey);
   if (!date) return null;
   const start = addLocalDays(dateKey, -((date.getDay() - firstDay + 7) % 7));
   return { start, end: addLocalDays(start, 6) };
+}
+
+export function getMonthGrid(dateKey, firstDay = 1) {
+  const date = fromLocalDateKey(dateKey);
+  if (!date) return [];
+  const monthStart = toLocalDateKey(new Date(date.getFullYear(), date.getMonth(), 1, 12));
+  const monthEnd = toLocalDateKey(new Date(date.getFullYear(), date.getMonth() + 1, 0, 12));
+  const start = getWeekRange(monthStart, firstDay).start;
+  const end = getWeekRange(monthEnd, firstDay).end;
+  const days = [];
+  for (let cursor = start; cursor <= end; cursor = addLocalDays(cursor, 1)) {
+    days.push(cursor);
+  }
+  return days;
+}
+
+export function getWeekdayLabels(firstDay = 1) {
+  const labels = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
+  return Array.from({ length: 7 }, (_, index) => labels[(firstDay + index) % 7]);
 }
 
 export function formatLocalDate(dateKey, format = "DD/MM/YYYY") {

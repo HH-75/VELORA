@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getMonthlyFinance } from "../js/domain/finances.js";
 import { getGoalProgress } from "../js/domain/goals.js";
+import { addLocalMonths, getMonthGrid, getWeekdayLabels } from "../js/domain/dates.js";
 
 test("monthly finance uses stored integer cents and the selected local month", () => {
   const transactions = [
@@ -19,4 +20,17 @@ test("monthly finance uses stored integer cents and the selected local month", (
 test("goal progress handles zero targets and caps values above target", () => {
   assert.deepEqual(getGoalProgress({ currentValue: 0, targetValue: 0 }), { percentage: null, label: "Niet ingesteld" });
   assert.equal(getGoalProgress({ currentValue: 140, targetValue: 100 }).percentage, 100);
+});
+
+test("calendar month navigation clamps to the last day and honors its configured week start", () => {
+  assert.equal(addLocalMonths("2026-01-31", 1), "2026-02-28");
+  assert.equal(addLocalMonths("2028-01-31", 1), "2028-02-29");
+  assert.deepEqual(getWeekdayLabels(1), ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"]);
+  assert.deepEqual(getWeekdayLabels(0), ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"]);
+  const mondayGrid = getMonthGrid("2026-12-15", 1);
+  const sundayGrid = getMonthGrid("2026-12-15", 0);
+  assert.equal(mondayGrid[0], "2026-11-30");
+  assert.equal(mondayGrid.at(-1), "2027-01-03");
+  assert.equal(sundayGrid[0], "2026-11-29");
+  assert.equal(sundayGrid.at(-1), "2027-01-02");
 });

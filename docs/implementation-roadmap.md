@@ -4,7 +4,7 @@ This roadmap implements the approved target in [specificatie.md](specificatie.md
 
 ## Existing foundations to preserve
 
-- Four working routes and shared page state/save callback: `js/router.js`, `js/app.js`.
+- Six implemented sections with shared page state/save callbacks: `js/router.js`, `js/app.js`, and `js/pages/`.
 - Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
 - Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
 - Dashboard summaries, weekly productivity, monthly finance calculations, and goal progress: `js/domain/dashboard.js`, `js/domain/statistics.js`, `js/domain/goals.js`.
@@ -33,6 +33,8 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 
 ## Phase 1 — Shared shell, navigation, settings, and safe migration
 
+**Status:** Complete. The shared nine-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
+
 **Grouped work:** Add all nine route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, Calendar week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
 
 **Tests and verification:**
@@ -44,6 +46,8 @@ These are foundations, not proof that Calendar, Budgets, Goals, Statistics, or S
 - Keyboard tests cover navigation disclosure, route selection, focus visibility, and Settings controls.
 
 ## Phase 2 — Tasks, planning, and Calendar
+
+**Status:** Complete in code. Tasks expose priority and recurrence controls; Calendar has month, week, and agenda views, navigation, appointment CRUD, and task links. Automated coverage passes; visual browser/device checks remain part of Phase 6.
 
 **Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Add Calendar month, week, and agenda views, period navigation, appointment CRUD, and task links/editing. Render task occurrences from the task source records and appointments from their own collection. Support the Calendar week-start preference without changing productivity's fixed Monday–Sunday definition.
 

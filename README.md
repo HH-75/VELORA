@@ -5,16 +5,17 @@ Velora is a Dutch-language personal productivity application built with semantic
 ## Current implementation
 
 - **Dashboard:** Shows today's tasks and completion controls, overdue tasks, a daily timeline, tasks due today through the next six local calendar days, current-month financial totals, stored goal progress, and current-week productivity. Dashboard summaries use shared application data.
-- **Tasks:** Create, view, edit, and delete tasks; complete and reopen task occurrences while retaining completion history.
+- **Tasks:** Create, view, edit, and delete tasks; complete and reopen task occurrences while retaining completion history. Tasks support priority and none/daily/weekly/monthly recurrence.
+- **Calendar:** Browse month, week, and seven-day agenda views; navigate to dates, manage appointments, and view derived task occurrences. Calendar task links open the existing task editor.
 - **Notes:** Create, view, edit, and delete plain-text notes with a title and body.
 - **Finances:** Create, view, edit, and delete income and expense transactions. Positive amounts are stored as integer cents; the section derives income, expenses, and balance from transactions.
 - **Settings:** Configure date and time formats, calendar week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
-The app exposes all nine approved sections through hash-based routes. Dashboard, Tasks, Notes, Finances, and Settings are implemented; Calendar, Budgets, Goals, and Statistics currently show placeholders. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
+The app exposes all nine approved sections through hash-based routes. Dashboard, Tasks, Calendar, Notes, Finances, and Settings are implemented; Budgets, Goals, and Statistics currently show placeholders. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
 
 ## Approved expansion target
 
-The approved target contains nine sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. Calendar, Budgets, Goals, and Statistics workflows remain unimplemented; existing appointment, budget, goal, and recurrence data or domain logic may provide foundations. The roadmap sequences their implementation and testing while preserving existing local data and behavior.
+The approved target contains nine sections: Dashboard, Tasks, Calendar, Notes, Finances, Budgets, Goals, Statistics, and Settings. Budgets, Goals, and Statistics workflows remain unimplemented; existing budget and goal records and calculation helpers may provide foundations. The roadmap sequences their implementation and testing while preserving existing local data and behavior.
 
 ## Standout feature
 
@@ -94,6 +95,8 @@ Velora/
 │   ├── data/
 │   │   └── sampleData.js
 │   ├── domain/
+│   │   ├── appointments.js
+│   │   ├── calendar.js
 │   │   ├── dashboard.js
 │   │   ├── dates.js
 │   │   ├── finances.js
@@ -103,12 +106,15 @@ Velora/
 │   │   ├── statistics.js
 │   │   └── tasks.js
 │   └── pages/
+│       ├── calendar.js
 │       ├── dashboard.js
 │       ├── finances.js
 │       ├── notes.js
 │       ├── settings.js
 │       └── tasks.js
 └── tests/
+    ├── appointments.test.js
+    ├── calendar.test.js
     ├── calculations.test.js
     ├── dashboard.test.js
     ├── finances.test.js
