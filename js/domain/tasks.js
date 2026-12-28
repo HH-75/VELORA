@@ -44,6 +44,7 @@ export function normalizeTaskInput(input) {
   const time = String(input.time ?? "").trim() || null;
   const priority = input.priority ?? "normal";
   const recurrence = input.recurrence ?? "none";
+  const groupId = input.groupId ?? null;
 
   if (!title) throw new Error("Geef de taak een titel.");
   if (dueDate && !fromLocalDateKey(dueDate)) throw new Error("Kies een geldige datum.");
@@ -51,8 +52,9 @@ export function normalizeTaskInput(input) {
   if (!["low", "normal", "high"].includes(priority)) throw new Error("Kies een geldige prioriteit.");
   if (!["none", "daily", "weekly", "monthly"].includes(recurrence)) throw new Error("Kies een geldige herhaling.");
   if (recurrence !== "none" && !dueDate) throw new Error("Kies een datum voor een herhalende taak.");
+  if (groupId !== null && (typeof groupId !== "string" || !groupId.trim())) throw new Error("Kies een geldige taakgroep.");
 
-  return { title, dueDate, time, priority, recurrence };
+  return { title, dueDate, time, priority, recurrence, groupId };
 }
 
 function createRecordId(now) {

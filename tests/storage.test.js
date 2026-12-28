@@ -76,6 +76,37 @@ test("appointments persist with their validated local date and time", () => {
   assert.deepEqual(storage.load().appointments, appointments);
 });
 
+test("optional task groups and task assignments persist without migration", () => {
+  const existingState = createSampleState(new Date(2026, 11, 20));
+  existingState.schemaVersion = 2;
+  existingState.settings.density = "comfortable";
+  const storedState = JSON.stringify(existingState);
+  const backing = fakeStorage(storedState);
+  const storage = createStorage(backing);
+  const state = storage.load();
+  assert.equal(state.taskGroups, undefined);
+  assert.equal(backing.read(), storedState);
+  const taskGroups = [{ id: "group-study", name: "Studie" }];
+  const tasks = [{ ...state.tasks[0], groupId: "group-study" }, ...state.tasks.slice(1)];
+  storage.save({ ...state, taskGroups, tasks });
+  const restored = storage.load();
+  assert.deepEqual(restored.taskGroups, taskGroups);
+  assert.equal(restored.tasks[0].groupId, "group-study");
+});
+
+test("task group validation rejects duplicate names and dangling task assignments", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = storage.load(new Date(2026, 11, 20));
+  for (const invalidState of [
+    { ...state, taskGroups: [{ id: "one", name: "Studie" }, { id: "two", name: "studie" }] },
+    { ...state, taskGroups: [{ id: "one", name: "Studie" }], tasks: [{ ...state.tasks[0], groupId: "missing" }, ...state.tasks.slice(1)] },
+    { ...state, taskGroups: [], tasks: [{ ...state.tasks[0], groupId: "missing" }, ...state.tasks.slice(1)] }
+  ]) {
+    assert.throws(() => storage.save(invalidState), /ongeldige structuur/);
+  }
+});
+
 test("older valid stored state without notes loads with an empty notes collection", () => {
   const state = createSampleState(new Date(2026, 11, 20));
   delete state.notes;

@@ -35,7 +35,12 @@ function isValidTask(value) {
     isOptionalDate(value.dueDate) &&
     (value.time === undefined || value.time === null || (typeof value.time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.time))) &&
     (value.recurrence === undefined || ["none", "daily", "weekly", "monthly"].includes(value.recurrence)) &&
+    (value.groupId === undefined || value.groupId === null || isNonEmptyString(value.groupId)) &&
     (value.occurrenceId === undefined || isNonEmptyString(value.occurrenceId)) && isOptionalSampleFlag(value.isSample);
+}
+
+function isValidTaskGroup(value) {
+  return isRecord(value) && isNonEmptyString(value.id) && isNonEmptyString(value.name) && value.name.trim().length <= 40;
 }
 
 function isValidTaskEvent(value) {
@@ -86,8 +91,17 @@ function isValidSettings(value, version = 2) {
 }
 
 function isValidState(value, version = 2) {
-  return isRecord(value) && value.schemaVersion === version && typeof value.sampleDataLoaded === "boolean" &&
+  if (!isRecord(value)) return false;
+  const groupsAreValid = Array.isArray(value.tasks) && (value.taskGroups === undefined
+    ? value.tasks.every((task) => isRecord(task) && !task.groupId)
+    : Array.isArray(value.taskGroups) &&
+      value.taskGroups.every(isValidTaskGroup) &&
+      new Set(value.taskGroups.map((group) => group.id)).size === value.taskGroups.length &&
+      new Set(value.taskGroups.map((group) => group.name.trim().toLocaleLowerCase("nl"))).size === value.taskGroups.length &&
+      value.tasks.every((task) => isRecord(task) && (!task.groupId || value.taskGroups.some((group) => group.id === task.groupId))));
+  return value.schemaVersion === version && typeof value.sampleDataLoaded === "boolean" &&
     Array.isArray(value.tasks) && value.tasks.every(isValidTask) &&
+    groupsAreValid &&
     Array.isArray(value.taskEvents) && value.taskEvents.every(isValidTaskEvent) &&
     Array.isArray(value.appointments) && value.appointments.every(isValidAppointment) &&
     Array.isArray(value.transactions) && value.transactions.every(isValidTransaction) &&

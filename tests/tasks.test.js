@@ -88,6 +88,14 @@ test("tasks create and update supported priority and recurrence values", () => {
   assert.throws(() => createTask([], { title: "Taak", recurrence: "daily" }), /datum voor een herhalende taak/);
 });
 
+test("tasks preserve an optional group assignment through create and update", () => {
+  const tasks = createTask([], { title: "Gym", groupId: "default-gym" });
+  assert.equal(tasks[0].groupId, "default-gym");
+  const updated = updateTask(tasks, tasks[0].id, { title: "Gym gewijzigd", groupId: "default-study" });
+  assert.equal(updated[0].groupId, "default-study");
+  assert.throws(() => createTask([], { title: "Ongeldige groep", groupId: " " }), /geldige taakgroep/);
+});
+
 test("daily and weekly recurrence expand only occurrences in the requested date range", () => {
   const tasks = [
     { id: "daily", title: "Dagelijks", dueDate: "2026-12-20", recurrence: "daily" },
