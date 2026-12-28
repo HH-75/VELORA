@@ -6,7 +6,7 @@ Velora is a Dutch-language personal productivity application built with semantic
 
 - **Dashboard:** Shows a time-sensitive greeting, local date, task search, data-derived notifications, today's task completion controls and task/appointment schedule, a navigable Monday-first mini calendar, upcoming tasks, current-month budget and category expense summaries, goal progress with stored units, and Monday–Sunday productivity. Dashboard summaries use shared application data; search and notifications do not persist derived data.
 - **Tasks & Planning:** Manage tasks and task groups, track weekly completion progress, and plan by day, week, or month. The page includes a chronological task/appointment timeline, priority and recurrence controls, and completion/reopening history.
-- **Notes:** Create, view, edit, and delete plain-text notes with a title and body.
+- **Notes:** Create, edit, delete, pin, search, and organize notes in folders. Browse as a list or grid; format text, headings and lists, add safe links, and manage checklists. Existing notes remain compatible and folder deletion preserves their notes.
 - **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
 - **Settings:** Configure date and time formats, planning week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
@@ -44,7 +44,7 @@ Get-ChildItem js,tests -Recurse -Filter *.js | ForEach-Object { node --check $_.
 
 ## AI use and review
 
-AI assistance was used during specification analysis, architecture planning, drafting and revising application code, tests, and project documentation. Changes were checked against the approved specification and project conventions, including domain/UI separation and safe text rendering. The current automated suite has 71 passing tests; JavaScript syntax checks passed for all 33 files in `js/` and `tests/`. An isolated local browser preview was checked at the Finance reference size and responsive widths; this does not replace manual review in Chrome, Firefox, or on a real phone.
+AI assistance was used during specification analysis, architecture planning, drafting and revising application code, tests, and project documentation. Changes were checked against the approved specification and project conventions, including domain/UI separation and safe text rendering. Automated suite totals are recorded in the worklog; JavaScript syntax checks and an isolated browser preview are run for page changes. These checks do not replace manual review in Chrome, Firefox, or on a real phone.
 
 ## Outstanding course checks
 
@@ -73,7 +73,8 @@ Velora/
 │       ├── 0005-reduced-project-scope.md
 │       ├── 0006-expanded-application-scope.md
 │       ├── 0007-seven-page-application-scope.md
-│       └── 0008-combined-finances-and-budgets.md
+│       ├── 0008-combined-finances-and-budgets.md
+│       └── 0009-notes-folders-and-formatting.md
 ├── images/
 │   ├── Velora-logo.png
 │   ├── Velora-logo1.png

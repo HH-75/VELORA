@@ -9,7 +9,7 @@ export function createEmptyState(sampleDataLoaded = false) {
   return {
     schemaVersion: 2,
     sampleDataLoaded,
-    tasks: [], taskEvents: [], appointments: [], transactions: [], budgets: [], goals: [], notes: [],
+    tasks: [], taskEvents: [], appointments: [], transactions: [], budgets: [], goals: [], notes: [], noteFolders: [],
     settings: { ...DEFAULT_SETTINGS }
   };
 }
@@ -79,7 +79,14 @@ function isValidGoal(value) {
 
 function isValidNote(value) {
   return isRecord(value) && isNonEmptyString(value.id) && isNonEmptyString(value.title) &&
-    typeof value.body === "string" && value.body.trim().length > 0 && isOptionalSampleFlag(value.isSample);
+    typeof value.body === "string" && value.body.trim().length > 0 &&
+    (value.folderId === undefined || value.folderId === null || isNonEmptyString(value.folderId)) &&
+    (value.isPinned === undefined || typeof value.isPinned === "boolean") &&
+    isOptionalSampleFlag(value.isSample);
+}
+
+function isValidNoteFolder(value) {
+  return isRecord(value) && isNonEmptyString(value.id) && isNonEmptyString(value.name) && value.name.trim().length <= 40;
 }
 
 function isValidSettings(value, version = 2) {
@@ -92,6 +99,17 @@ function isValidSettings(value, version = 2) {
 
 function isValidState(value, version = 2) {
   if (!isRecord(value)) return false;
+  const notesAreValid = version === 1
+    ? value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote))
+    : Array.isArray(value.notes) && value.notes.every(isValidNote);
+  const foldersAreValid = value.noteFolders === undefined
+    ? !Array.isArray(value.notes) || value.notes.every((note) => isRecord(note) && !note.folderId)
+    : Array.isArray(value.noteFolders) &&
+      value.noteFolders.every(isValidNoteFolder) &&
+      new Set(value.noteFolders.map((folder) => folder.id)).size === value.noteFolders.length &&
+      new Set(value.noteFolders.map((folder) => folder.name.trim().toLocaleLowerCase("nl"))).size === value.noteFolders.length &&
+      (!Array.isArray(value.notes) || value.notes.every((note) => isRecord(note) &&
+        (!note.folderId || value.noteFolders.some((folder) => folder.id === note.folderId))));
   const groupsAreValid = Array.isArray(value.tasks) && (value.taskGroups === undefined
     ? value.tasks.every((task) => isRecord(task) && !task.groupId)
     : Array.isArray(value.taskGroups) &&
@@ -107,9 +125,7 @@ function isValidState(value, version = 2) {
     Array.isArray(value.transactions) && value.transactions.every(isValidTransaction) &&
     Array.isArray(value.budgets) && value.budgets.every(isValidBudget) &&
     Array.isArray(value.goals) && value.goals.every(isValidGoal) &&
-    (version === 1
-      ? value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote))
-      : Array.isArray(value.notes) && value.notes.every(isValidNote)) &&
+    notesAreValid && foldersAreValid &&
     isValidSettings(value.settings, version);
 }
 
@@ -122,7 +138,7 @@ function migrateV1State(value) {
       ? value.settings.density
       : DEFAULT_SETTINGS.density
   };
-  return { ...value, schemaVersion: 2, notes: value.notes ?? [], settings };
+  return { ...value, schemaVersion: 2, notes: value.notes ?? [], noteFolders: value.noteFolders ?? [], settings };
 }
 
 function storageFailure(error, action) {

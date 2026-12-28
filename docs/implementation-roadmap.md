@@ -62,13 +62,16 @@ Goals remains a placeholder. Budgets are implemented inside Finances; their reco
 
 ## Phase 3 — Notes and finding saved information
 
-**Grouped work:** Preserve existing plain-text Notes CRUD and add title/body search. Keep note content as text and make empty, no-results, and validation states clear. Do not add folders, rich text, or attachments in this phase.
+**Status:** Implemented. Notes support folder management, safe Markdown formatting/checklists, pinning, search, list/grid views, and validated persistence while retaining legacy plain-text records.
+
+**Grouped work:** Keep note records and bodies as source text; add folder CRUD, pinning, title/body search, list/grid browsing, and safe formatted previews/editor tools. Deleting folders leaves notes intact and unfiled. Do not add attachments, collaboration, or synchronization.
 
 **Tests and verification:**
 
-- Note create/read/update/delete, blank title/body, persistence, and no-results cases.
-- Search matching and clearing do not alter or duplicate stored notes.
-- HTML-like input renders literally.
+- Note create/read/update/delete, folder CRUD and safe folder deletion, blank title/body, pin state, persistence, and no-results cases.
+- Search matching and clearing do not alter or duplicate stored notes; list/grid and folder filters keep stable source records.
+- Markdown and checklist content remains stored as plain text; formatted previews use safe DOM construction and links accept only HTTP(S)/mailto protocols.
+- Existing v2 notes without folder/pin metadata remain valid and unmodified until explicitly edited.
 - Keyboard operation, labels/errors, and small-screen note browsing.
 
 ## Phase 4 — Finances and budgets

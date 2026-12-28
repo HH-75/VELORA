@@ -49,6 +49,28 @@ test("note records persist through storage reload", () => {
   assert.deepEqual(storage.load().notes, notes);
 });
 
+test("notes and folders persist with optional note metadata and keep legacy state valid", () => {
+  const stateWithoutFolders = createSampleState(new Date(2026, 11, 20));
+  stateWithoutFolders.schemaVersion = 2;
+  stateWithoutFolders.settings.density = "comfortable";
+  const oldStoredValue = JSON.stringify(stateWithoutFolders);
+  const oldStorage = fakeStorage(oldStoredValue);
+  assert.deepEqual(createStorage(oldStorage).load().notes, stateWithoutFolders.notes);
+  assert.equal(oldStorage.read(), oldStoredValue);
+
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = storage.load(new Date(2026, 11, 20));
+  const noteFolders = [{ id: "folder-study", name: "Studie" }];
+  const notes = [{
+    id: "note-formatted", title: "Weekplanning", body: "# Taken\n\n- [ ] Oefenen",
+    folderId: "folder-study", isPinned: true, isSample: false
+  }];
+  storage.save({ ...state, notes, noteFolders });
+  assert.deepEqual(storage.load().notes, notes);
+  assert.deepEqual(storage.load().noteFolders, noteFolders);
+});
+
 test("income and expense transactions persist as integer cents", () => {
   const backing = fakeStorage();
   const storage = createStorage(backing);
@@ -179,6 +201,9 @@ test("malformed individual records are rejected without changing valid saved rec
     { ...state, tasks: [...state.tasks, null] },
     { ...state, transactions: [...state.transactions, { id: "missing-description", type: "income", amountCents: 500, date: "2026-12-20", category: "Werk" }] },
     { ...state, notes: [null] },
+    { ...state, notes: [{ id: "note-pinned", title: "Notitie", body: "Tekst", isPinned: "yes" }] },
+    { ...state, noteFolders: [{ id: "folder", name: "Studie" }], notes: [{ id: "note", title: "Los", body: "Tekst", folderId: "missing" }] },
+    { ...state, noteFolders: [{ id: "one", name: "Studie" }, { id: "two", name: "studie" }] },
     { ...state, taskEvents: [{ id: "broken-event", taskOccurrenceId: "task-1::2026-12-20", action: "completed", timestamp: "not-a-date", localDate: "2026-12-20" }] }
   ];
 

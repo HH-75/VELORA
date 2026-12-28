@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-Velora is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.0. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+Velora is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.1. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 

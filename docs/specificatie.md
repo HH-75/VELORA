@@ -5,7 +5,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.0
+- **Version:** 5.1
 - **Status:** Approved target scope; implementation is incremental
 
 ---
@@ -70,9 +70,11 @@ Completion and reopening are separate history events. Each event has a unique ID
 
 ### 4.3 Notes
 
-Users can create, view, update, and delete plain-text notes. A note requires a non-empty title and body. Provide a simple text search across titles and bodies so users can find an existing note. Search does not modify or duplicate stored note content.
+Users can create, view, update, and delete notes with a non-empty title and body. Notes may be assigned to user-created folders, pinned, searched by title and body, and browsed in list or grid layouts. Renaming a folder keeps its notes; deleting a folder preserves its notes as unfiled.
 
-Rich text, attachments, collaborative editing, and synchronization are out of scope.
+The editor supports safe inline formatting, headings, lists, links, and checklists. Store note content as text/Markdown and render formatting through safe DOM methods; never interpret user content as HTML. Existing notes without folder or pin metadata remain valid and unchanged until the user edits them. Folder and note updates use the existing validated localStorage save path.
+
+Attachments, collaborative editing, and synchronization are out of scope.
 
 ### 4.4 Finances and budgets
 
@@ -107,7 +109,7 @@ Settings remain Dutch-only. There are no accounts, sync controls, remote service
 
 ### 5.1 Existing storage
 
-The current application stores schema version 2 under `velora.applicationData.v2`. It can migrate a legacy record from `velora.applicationData.v1`, which uses `schemaVersion: 1`. The current state contains `tasks`, `taskEvents`, `appointments`, `transactions`, `budgets`, `goals`, `notes`, settings, and a `sampleDataLoaded` flag.
+The current application stores schema version 2 under `velora.applicationData.v2`. It can migrate a legacy record from `velora.applicationData.v1`, which uses `schemaVersion: 1`. The current state contains `tasks`, `taskEvents`, `appointments`, `transactions`, `budgets`, `goals`, `notes`, optional `noteFolders`, settings, and a `sampleDataLoaded` flag.
 
 The expanded implementation must introduce an explicit, tested schema migration before changing the stored shape. When no expanded-format record exists, migrate the current v1 record without losing user data. Keep the original v1 value intact until the migrated value has passed validation and has been written successfully. If parsing, validation, or writing fails, report the error and do not replace the only readable copy. Never reload sample records merely because a user deleted them.
 
@@ -116,7 +118,7 @@ The expanded implementation must introduce an explicit, tested schema migration 
 - Preserve task IDs, titles, due dates, times, recurrence values, priorities, and occurrence IDs. Preserve every completion/reopening event and its timestamp, action, and occurrence ID.
 - Preserve appointment IDs, titles, local dates, and times.
 - Preserve transaction IDs, descriptions, types, positive integer cents, dates, and categories.
-- Preserve note IDs, titles, bodies, and sample flags.
+- Preserve note IDs, titles, bodies, sample flags, and any existing optional folder/pin metadata. New folder records and note references are validated before persistence.
 - Preserve goal IDs, titles, current values, target values, and sample flags. New optional unit and target-date fields must not be guessed for old records.
 - Preserve each existing budget ID, month, amount, and sample flag. A missing category scope means an overall budget.
 - Preserve supported date/time settings and the sample-data-loaded flag. Default new preferences without overwriting existing valid preferences.

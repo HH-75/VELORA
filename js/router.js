@@ -18,7 +18,7 @@ export const routes = {
   },
   notes: {
     title: "Notities",
-    subtitle: "Bewaar je notities en ideeën.",
+    subtitle: "Bewaar ideeën, belangrijke info en plannen op één plek.",
     symbol: "▤"
   },
   finances: {
