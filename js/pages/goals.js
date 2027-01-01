@@ -1,5 +1,6 @@
 import { formatLocalDate } from "../domain/dates.js";
-import { createGoal, deleteGoal, getGoalProgress, GOAL_CATEGORIES, GOAL_ICONS, updateGoal } from "../domain/goals.js";
+import { formatEuro } from "../domain/finances.js";
+import { addGoalSavings, createGoal, deleteGoal, getGoalProgress, getGoalSavingsBalanceCents, GOAL_CATEGORIES, GOAL_ICONS, isEuroSavingsGoal, normalizeGoalSavingsTransactionInput, updateGoal, withdrawGoalSavings } from "../domain/goals.js";
 import { requestConfirmation } from "../ui.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -32,7 +33,255 @@ function createGoalEditor(goal, onSave) {
 }
 
 function summaryCard(label, value, tone, symbol) { const card = el("article", `goal-summary-card ${tone}`); const mark = el("span", "goal-summary-mark", symbol); mark.setAttribute("aria-hidden", "true"); card.append(mark, el("div", "goal-summary-copy", label), el("strong", "goal-summary-value", String(value))); return card; }
-function goalCard(goal, state, onEdit, onDelete) { const progress = getGoalProgress(goal); const status = goalStatus(goal); const card = el("article", `goal-card goal-card-${status}`); const heading = el("div", "goal-card-heading"); const mark = el("span", "goal-card-icon"); mark.append(icon(goal.icon ?? "target")); heading.append(mark, el("h3", "goal-card-title", goal.title), el("span", "goal-category", CATEGORY_LABELS[goal.category] ?? "Persoonlijk")); const menu = el("div", "goal-card-actions"); menu.append(button("Bewerken", "goal-action-button", () => onEdit(goal)), button("Verwijderen", "goal-action-button is-danger", () => onDelete(goal))); heading.append(menu); card.append(heading); if (goal.description) card.append(el("p", "goal-card-description", goal.description)); const values = el("div", "goal-values"); values.append(el("strong", "", formatValue(goal.currentValue, goal.unit)), document.createTextNode(` / ${formatValue(goal.targetValue, goal.unit)}`)); card.append(values); const track = el("div", "goal-progress"); const fill = el("span", "goal-progress-fill"); fill.style.width = `${progress.percentage ?? 0}%`; track.append(fill); const progressRow = el("div", "goal-progress-row"); progressRow.append(track, el("span", "goal-percent", progress.label)); card.append(progressRow); const footer = el("div", "goal-card-footer"); footer.append(el("span", "goal-deadline", goal.targetDate ? `Deadline: ${formatLocalDate(goal.targetDate, state.settings.dateFormat)}` : "Geen deadline"), el("span", `goal-status goal-status-${status}`, statusLabel(status))); card.append(footer); return card; }
+function createGoalSavingsDialog(goal, type, onSave) {
+  const deposit = type === "deposit";
+  const balanceCents = getGoalSavingsBalanceCents(goal);
+  const dialog = el("dialog", "goal-dialog goal-money-dialog");
+  dialog.setAttribute("aria-labelledby", "goal-transaction-title");
+  const form = el("form", "goal-transaction-form");
+  form.noValidate = true;
+  const title = el("h2", "goal-dialog-title", deposit ? "Geld toevoegen" : "Geld opnemen");
+  title.id = "goal-transaction-title";
+  form.append(title, el("p", "goal-transaction-intro", `${goal.title} · Huidig spaarsaldo: ${formatEuro(balanceCents)}.`));
+
+  const amountWrap = el("div", "goal-field");
+  const amountLabel = el("label", "goal-field-label", "Bedrag in euro (€)");
+  amountLabel.htmlFor = "goal-transaction-amount";
+  const amount = el("input", "goal-input");
+  amount.id = "goal-transaction-amount";
+  amount.name = "amount";
+  amount.type = "text";
+  amount.inputMode = "decimal";
+  amount.autocomplete = "off";
+  amount.required = true;
+  amount.placeholder = "Bijvoorbeeld 25,00";
+  amountWrap.append(amountLabel, amount);
+
+  const descriptionWrap = el("div", "goal-field");
+  const descriptionLabel = el("label", "goal-field-label", "Omschrijving (optioneel)");
+  descriptionLabel.htmlFor = "goal-transaction-description";
+  const description = el("input", "goal-input");
+  description.id = "goal-transaction-description";
+  description.name = "description";
+  description.type = "text";
+  description.maxLength = 200;
+  description.placeholder = "Optioneel";
+  descriptionWrap.append(descriptionLabel, description);
+  form.append(amountWrap, descriptionWrap);
+
+  const feedback = el("p", "goal-form-feedback");
+  feedback.setAttribute("role", "alert");
+  feedback.hidden = true;
+  const actions = el("div", "goal-transaction-actions");
+  const cancel = button("Annuleren", "task-button task-button-secondary", () => dialog.close());
+  cancel.type = "button";
+  const submit = el("button", "task-button task-button-primary", deposit ? "Bevestig toevoeging" : "Bevestig opname");
+  submit.type = "submit";
+  actions.append(cancel, submit);
+  form.append(feedback, actions);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    feedback.hidden = true;
+    try {
+      const values = normalizeGoalSavingsTransactionInput({ amount: amount.value, description: description.value });
+      if (!deposit && values.amountCents > balanceCents) {
+        throw new Error("Je kunt niet meer opnemen dan het huidige spaarsaldo.");
+      }
+      onSave(values);
+      dialog.close();
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : "Controleer het bedrag en probeer opnieuw.";
+      feedback.hidden = false;
+    }
+  });
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.append(form);
+  document.body.append(dialog);
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+  amount.focus();
+}
+
+function goalSavingsHistory(goal, state) {
+  const history = goal.savingsTransactions ?? [];
+  const details = el("details", "goal-savings-history");
+  details.append(el("summary", "goal-history-summary", `Transactiegeschiedenis (${history.length})`));
+  if (!history.length) {
+    details.append(el("p", "goal-history-empty", "Nog geen transacties."));
+    return details;
+  }
+  const list = el("ul", "goal-history-list");
+  for (const transaction of [...history].reverse()) {
+    const deposit = transaction.type === "deposit";
+    const item = el("li", `goal-history-item ${deposit ? "is-deposit" : "is-withdrawal"}`);
+    const description = el("div", "goal-history-description");
+    const typeLabel = el("strong", "goal-history-type", deposit ? "Storting" : "Opname");
+    const date = el("time", "goal-history-date", formatLocalDate(transaction.date, state.settings.dateFormat));
+    date.dateTime = transaction.date;
+    description.append(typeLabel, date);
+    if (transaction.description) description.append(el("p", "goal-history-note", transaction.description));
+    const amount = el("strong", "goal-history-amount", `${deposit ? "+" : "−"} ${formatEuro(transaction.amountCents)}`);
+    item.append(description, amount);
+    list.append(item);
+  }
+  details.append(list);
+  return details;
+}
+
+function goalCard(goal, state, onEdit, onDelete, onSavingsAction) {
+  const progress = getGoalProgress(goal);
+  const status = goalStatus(goal);
+  const card = el("article", `goal-card goal-card-${status}`);
+  const heading = el("div", "goal-card-heading");
+  const mark = el("span", "goal-card-icon");
+  mark.append(icon(goal.icon ?? "target"));
+  heading.append(mark, el("h3", "goal-card-title", goal.title), el("span", "goal-category", CATEGORY_LABELS[goal.category] ?? "Persoonlijk"));
+  const menu = el("div", "goal-card-actions");
+  menu.append(button("Bewerken", "goal-action-button", () => onEdit(goal)), button("Verwijderen", "goal-action-button is-danger", () => onDelete(goal)));
+  heading.append(menu);
+  card.append(heading);
+  if (goal.description) card.append(el("p", "goal-card-description", goal.description));
+  const values = el("div", "goal-values");
+  values.append(el("strong", "", formatValue(goal.currentValue, goal.unit)), document.createTextNode(` / ${formatValue(goal.targetValue, goal.unit)}`));
+  card.append(values);
+  const track = el("div", "goal-progress");
+  const fill = el("span", "goal-progress-fill");
+  fill.style.width = `${progress.percentage ?? 0}%`;
+  track.append(fill);
+  const progressRow = el("div", "goal-progress-row");
+  progressRow.append(track, el("span", "goal-percent", progress.label));
+  card.append(progressRow);
+
+  if (isEuroSavingsGoal(goal)) {
+    const savingsActions = el("div", "goal-savings-actions");
+    savingsActions.append(
+      button("＋ Geld toevoegen", "goal-savings-button", () => onSavingsAction(goal, "deposit")),
+      button("− Geld opnemen", "goal-savings-button is-withdrawal", () => onSavingsAction(goal, "withdrawal"))
+    );
+    card.append(savingsActions, goalSavingsHistory(goal, state));
+  }
+
+  const footer = el("div", "goal-card-footer");
+  footer.append(
+    el("span", "goal-deadline", goal.targetDate ? `Deadline: ${formatLocalDate(goal.targetDate, state.settings.dateFormat)}` : "Geen deadline"),
+    el("span", `goal-status goal-status-${status}`, statusLabel(status))
+  );
+  card.append(footer);
+  return card;
+}
 function renderOverview(goals) { const counts = { completed: 0, active: 0, paused: 0 }; goals.forEach((goal) => counts[goalStatus(goal)]++); const average = goals.length ? Math.round(goals.reduce((sum, goal) => sum + (getGoalProgress(goal).percentage ?? 0), 0) / goals.length) : 0; const section = el("div", "goals-rail"); const overview = el("section", "goal-rail-card"); overview.append(el("h2", "goal-rail-title", "Voortgang overzicht")); const donut = el("div", "goal-donut"); donut.style.setProperty("--goal-average", `${average}%`); donut.append(el("strong", "", `${average}%`)); const legend = el("ul", "goal-legend"); for (const [key, label] of [["completed", "Voltooid"], ["active", "In uitvoering"], ["paused", "Gepauzeerd"]]) { const item = el("li", "", `${label} ${goals.length ? Math.round(counts[key] / goals.length * 100) : 0}%`); item.prepend(el("span", `goal-legend-dot goal-dot-${key}`)); legend.append(item); } const overviewBody = el("div", "goal-overview-body"); overviewBody.append(donut, legend); overview.append(overviewBody); const streak = el("section", "goal-rail-card goal-streak"); streak.append(el("h2", "goal-rail-title", "Huidige reeks (streak)"), el("strong", "goal-streak-value", "0 dagen"), el("p", "", "Werk vandaag een doel bij om je reeks te starten.")); const deadlines = el("section", "goal-rail-card"); deadlines.append(el("h2", "goal-rail-title", "Aankomende deadlines")); const list = el("ul", "goal-deadlines"); goals.filter((goal) => goal.targetDate && goalStatus(goal) !== "completed").sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 5).forEach((goal) => { const item = el("li"); item.append(el("span", "goal-deadline-dot"), el("span", "", goal.title), el("time", "", formatLocalDate(goal.targetDate, "DD/MM/YYYY"))); list.append(item); }); if (!list.children.length) list.append(el("li", "goal-no-deadlines", "Geen aankomende deadlines.")); deadlines.append(list); section.append(overview, streak, deadlines); return section; }
 
-export function renderGoals(initialState, saveState) { const content = document.querySelector("#page-content"); if (!content) return; let state = initialState; let query = ""; let categoryFilter = "all"; const view = el("div", "goals-view"); const header = document.querySelector(".page-header"); header?.querySelector(".goals-header-toolbar")?.remove(); const render = () => { const toolbar = makeSearchToolbar((value) => { query = value; render(); }); toolbar.classList.add("goals-header-toolbar"); header?.querySelector(".goals-header-toolbar")?.remove(); header?.append(toolbar); view.replaceChildren(); const allGoals = state.goals ?? []; const counts = { completed: allGoals.filter((goal) => goalStatus(goal) === "completed").length, active: allGoals.filter((goal) => goalStatus(goal) === "active").length, paused: allGoals.filter((goal) => goalStatus(goal) === "paused").length }; const summary = el("section", "goals-summary"); summary.append(summaryCard("Totaal aantal doelen", allGoals.length, "is-total", "◎"), summaryCard("Voltooid", counts.completed, "is-complete", "✓"), summaryCard("In uitvoering", counts.active, "is-active", "◯"), summaryCard("Gepauzeerd", counts.paused, "is-paused", "Ⅱ")); const filterBar = el("div", "goals-filter-bar"); const filteredForCount = (key) => key === "all" ? allGoals : allGoals.filter((goal) => (goal.category ?? "personal") === key); for (const [key, label] of [["all", "Alle doelen"], ...GOAL_CATEGORIES.map((item) => [item, CATEGORY_LABELS[item]])]) filterBar.append(button(`${label} (${filteredForCount(key).length})`, `goal-filter ${categoryFilter === key ? "is-active" : ""}`, () => { categoryFilter = key; render(); })); filterBar.append(button("＋ Nieuw doel", "goal-new-button", () => createGoalEditor(null, (input) => { const next = { ...state, goals: createGoal(state.goals, input) }; saveState(next); state = next; render(); }))); const layout = el("div", "goals-layout"); const list = el("section", "goals-list"); list.setAttribute("aria-label", "Doelen"); const normalizedQuery = query.trim().toLocaleLowerCase("nl"); const visible = allGoals.filter((goal) => (categoryFilter === "all" || (goal.category ?? "personal") === categoryFilter) && (!normalizedQuery || `${goal.title} ${goal.description ?? ""}`.toLocaleLowerCase("nl").includes(normalizedQuery))); if (!visible.length) list.append(el("p", "goal-empty", allGoals.length ? "Geen doelen gevonden voor deze selectie." : "Je hebt nog geen doelen. Maak je eerste doel aan om je voortgang te volgen.")); visible.forEach((goal) => list.append(goalCard(goal, state, (current) => createGoalEditor(current, (input) => { const next = { ...state, goals: updateGoal(state.goals, current.id, input) }; saveState(next); state = next; render(); }), async (current) => { if (!await requestConfirmation({ title: "Doel verwijderen?", message: `Weet je zeker dat je ‘${current.title}’ wilt verwijderen?`, confirmLabel: "Verwijderen" })) return; const next = { ...state, goals: deleteGoal(state.goals, current.id) }; saveState(next); state = next; render(); }))); layout.append(list, renderOverview(visible)); view.append(summary, filterBar, layout); }; content.replaceChildren(view); render(); }
+export function renderGoals(initialState, saveState) {
+  const content = document.querySelector("#page-content");
+  if (!content) return;
+  let state = initialState;
+  let query = "";
+  let categoryFilter = "all";
+  let notice = "";
+  let noticeType = "success";
+  const view = el("div", "goals-view");
+  const header = document.querySelector(".page-header");
+  header?.querySelector(".goals-header-toolbar")?.remove();
+
+  const saveGoals = (goals) => {
+    const next = { ...state, goals };
+    saveState(next);
+    state = next;
+  };
+
+  const render = () => {
+    const toolbar = makeSearchToolbar((value) => {
+      query = value;
+      render();
+    });
+    toolbar.classList.add("goals-header-toolbar");
+    header?.querySelector(".goals-header-toolbar")?.remove();
+    header?.append(toolbar);
+    view.replaceChildren();
+
+    const allGoals = state.goals ?? [];
+    const counts = {
+      completed: allGoals.filter((goal) => goalStatus(goal) === "completed").length,
+      active: allGoals.filter((goal) => goalStatus(goal) === "active").length,
+      paused: allGoals.filter((goal) => goalStatus(goal) === "paused").length
+    };
+    const summary = el("section", "goals-summary");
+    summary.append(
+      summaryCard("Totaal aantal doelen", allGoals.length, "is-total", "◎"),
+      summaryCard("Voltooid", counts.completed, "is-complete", "✓"),
+      summaryCard("In uitvoering", counts.active, "is-active", "◯"),
+      summaryCard("Gepauzeerd", counts.paused, "is-paused", "Ⅱ")
+    );
+    const noticeMessage = notice ? el("p", `goal-notice is-${noticeType}`, notice) : null;
+    if (noticeMessage) noticeMessage.setAttribute("role", noticeType === "error" ? "alert" : "status");
+
+    const filterBar = el("div", "goals-filter-bar");
+    const filteredForCount = (key) => key === "all"
+      ? allGoals
+      : allGoals.filter((goal) => (goal.category ?? "personal") === key);
+    for (const [key, label] of [["all", "Alle doelen"], ...GOAL_CATEGORIES.map((item) => [item, CATEGORY_LABELS[item]])]) {
+      filterBar.append(button(`${label} (${filteredForCount(key).length})`, `goal-filter ${categoryFilter === key ? "is-active" : ""}`, () => {
+        categoryFilter = key;
+        render();
+      }));
+    }
+    filterBar.append(button("＋ Nieuw doel", "goal-new-button", () => createGoalEditor(null, (input) => {
+      saveGoals(createGoal(state.goals, input));
+      notice = "Je doel is opgeslagen.";
+      noticeType = "success";
+      render();
+    })));
+
+    const layout = el("div", "goals-layout");
+    const list = el("section", "goals-list");
+    list.setAttribute("aria-label", "Doelen");
+    const normalizedQuery = query.trim().toLocaleLowerCase("nl");
+    const visible = allGoals.filter((goal) =>
+      (categoryFilter === "all" || (goal.category ?? "personal") === categoryFilter) &&
+      (!normalizedQuery || `${goal.title} ${goal.description ?? ""}`.toLocaleLowerCase("nl").includes(normalizedQuery))
+    );
+    if (!visible.length) {
+      list.append(el("p", "goal-empty", allGoals.length
+        ? "Geen doelen gevonden voor deze selectie."
+        : "Je hebt nog geen doelen. Maak je eerste doel aan om je voortgang te volgen."));
+    }
+
+    visible.forEach((goal) => list.append(goalCard(
+      goal,
+      state,
+      (current) => createGoalEditor(current, (input) => {
+        saveGoals(updateGoal(state.goals, current.id, input));
+        notice = "Je doel is bijgewerkt.";
+        noticeType = "success";
+        render();
+      }),
+      async (current) => {
+        if (!await requestConfirmation({
+          title: "Doel verwijderen?",
+          message: `Weet je zeker dat je ‘${current.title}’ wilt verwijderen?`,
+          confirmLabel: "Verwijderen"
+        })) return;
+        saveGoals(deleteGoal(state.goals, current.id));
+        notice = "Je doel is verwijderd.";
+        noticeType = "success";
+        render();
+      },
+      (current, type) => createGoalSavingsDialog(current, type, (input) => {
+        const nextGoals = type === "deposit"
+          ? addGoalSavings(state.goals, current.id, input)
+          : withdrawGoalSavings(state.goals, current.id, input);
+        saveGoals(nextGoals);
+        notice = type === "deposit" ? "Geld toegevoegd aan je spaardoel." : "Geld opgenomen uit je spaardoel.";
+        noticeType = "success";
+        render();
+      })
+    )));
+    layout.append(list, renderOverview(visible));
+    view.append(summary);
+    if (noticeMessage) view.append(noticeMessage);
+    view.append(filterBar, layout);
+  };
+
+  content.replaceChildren(view);
+  render();
+}

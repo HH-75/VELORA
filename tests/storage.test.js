@@ -11,7 +11,7 @@ import {
 } from "../js/domain/tasks.js";
 import { createBudget, createTransaction } from "../js/domain/finances.js";
 import { createAppointment } from "../js/domain/appointments.js";
-import { createGoal } from "../js/domain/goals.js";
+import { addGoalSavings, createGoal } from "../js/domain/goals.js";
 import { createNote, createNoteFolder, toggleNotePinned } from "../js/domain/notes.js";
 import { updateSettings } from "../js/domain/settings.js";
 
@@ -145,6 +145,37 @@ test("all user data survives closing and reopening with the same storage alongsi
   assert.ok(reopenedState.budgets.some((item) => item.id === "sample-budget" && item.isSample));
   assert.ok(reopenedState.goals.some((item) => item.id === "sample-goal" && item.isSample));
   assert.equal(reopenedState.appointments.some((item) => item.id === "sample-appointment"), false);
+});
+
+test("savings history persists on reload and legacy goals without history remain valid", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = createEmptyState(false);
+  state.goals = [
+    { id: "legacy-euro-goal", title: "Fiets", currentValue: 40, targetValue: 100, unit: "euro", category: "financial" },
+    { id: "legacy-book-goal", title: "Boeken", currentValue: 2, targetValue: 8, unit: "boeken", category: "personal" }
+  ];
+  storage.save(state);
+
+  const reopened = createStorage(backing).load();
+  const updatedGoals = addGoalSavings(
+    reopened.goals,
+    "legacy-euro-goal",
+    { amount: "5,25", description: "Verjaardagsgeld" },
+    new Date(2027, 0, 3, 10)
+  );
+  storage.save({ ...reopened, goals: updatedGoals });
+
+  const restored = createStorage(backing).load();
+  assert.equal(restored.goals.find((goal) => goal.id === "legacy-euro-goal").currentValue, 45.25);
+  assert.deepEqual(restored.goals.find((goal) => goal.id === "legacy-euro-goal").savingsTransactions[0], {
+    id: restored.goals.find((goal) => goal.id === "legacy-euro-goal").savingsTransactions[0].id,
+    type: "deposit",
+    amountCents: 525,
+    date: "2027-01-03",
+    description: "Verjaardagsgeld"
+  });
+  assert.deepEqual(restored.goals.find((goal) => goal.id === "legacy-book-goal"), state.goals[1]);
 });
 
 test("record edits and deletions survive another close and reopen cycle", () => {
@@ -379,8 +410,58 @@ test("v1 migration preserves every existing record and completion event", () => 
   assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
 });
 
+test("v1 migration preserves transactions with missing descriptions and leaves the legacy value unchanged", () => {
+  const state = createSampleState(new Date(2026, 11, 20));
+  state.transactions = [
+    { id: "legacy-expense", type: "expense", amountCents: 1250, category: "Wonen", date: "2026-12-20", isSample: false },
+    { id: "legacy-income", type: "income", amountCents: 5000, category: "Salaris", date: "2026-12-20", isSample: false }
+  ];
+  const legacy = JSON.stringify(state);
+  const backing = fakeStorage(null, legacy);
+
+  const migrated = createStorage(backing).load();
+  const expectedTransactions = state.transactions.map((transaction) => ({
+    ...transaction,
+    description: "Onbekende transactie"
+  }));
+
+  assert.deepEqual(migrated.transactions, expectedTransactions);
+  assert.deepEqual(migrated.tasks, state.tasks);
+  assert.deepEqual(migrated.taskEvents, state.taskEvents);
+  assert.deepEqual(migrated.appointments, state.appointments);
+  assert.deepEqual(migrated.budgets, state.budgets);
+  assert.deepEqual(migrated.goals, state.goals);
+  assert.deepEqual(migrated.notes, state.notes);
+  assert.equal(migrated.sampleDataLoaded, state.sampleDataLoaded);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+  assert.deepEqual(JSON.parse(backing.read(STORAGE_KEY)).transactions, expectedTransactions);
+  assert.deepEqual(createStorage(backing).load(), migrated);
+  assert.equal(backing.read(LEGACY_STORAGE_KEY), legacy);
+});
+
+test("v1 migration recovers an invalid description from an existing legacy text field", () => {
+  const state = createSampleState(new Date(2026, 11, 20));
+  state.transactions = [
+    { id: "legacy-with-memo", description: null, memo: "Boodschappen", type: "expense", amountCents: 1250, category: "Wonen", date: "2026-12-20" },
+    { id: "legacy-with-title", description: "  ", title: "Studietoelage", type: "income", amountCents: 5000, category: "Salaris", date: "2026-12-20" }
+  ];
+  const backing = fakeStorage(null, JSON.stringify(state));
+
+  const migrated = createStorage(backing).load();
+
+  assert.equal(migrated.transactions[0].description, "Boodschappen");
+  assert.equal(migrated.transactions[1].description, "Studietoelage");
+  assert.equal(migrated.transactions[0].memo, "Boodschappen");
+  assert.equal(migrated.transactions[1].title, "Studietoelage");
+});
+
 test("failed migration writes identify the cause and leave the original v1 data unchanged", () => {
-  const legacy = JSON.stringify(createSampleState(new Date(2026, 11, 20)));
+  const state = createSampleState(new Date(2026, 11, 20));
+  state.transactions = [
+    { id: "legacy-expense", type: "expense", amountCents: 1250, category: "Wonen", date: "2026-12-20" },
+    { id: "legacy-income", type: "income", amountCents: 5000, category: "Salaris", date: "2026-12-20" }
+  ];
+  const legacy = JSON.stringify(state);
   const backing = fakeStorage(null, legacy);
   const failingStorage = createStorage({
     getItem(key) { return backing.getItem(key); },

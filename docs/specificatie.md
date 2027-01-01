@@ -119,7 +119,7 @@ The expanded implementation must introduce an explicit, tested schema migration 
 
 - Preserve task IDs, titles, due dates, times, recurrence values, priorities, and occurrence IDs. Preserve every completion/reopening event and its timestamp, action, and occurrence ID.
 - Preserve appointment IDs, titles, local dates, and times.
-- Preserve transaction IDs, descriptions, types, positive integer cents, dates, and categories.
+- Preserve transaction IDs, descriptions, types, positive integer cents, dates, and categories. During v1 migration, if a transaction description is missing or unusable, use a non-empty legacy text field when available; otherwise use `Onbekende transactie` while preserving the record and its other fields.
 - Preserve note IDs, titles, bodies, sample flags, and any existing optional folder/pin metadata. New folder records and note references are validated before persistence.
 - Preserve goal IDs, titles, current values, target values, and sample flags. New optional unit and target-date fields must not be guessed for old records.
 - Preserve each existing budget ID, month, amount, and sample flag. A missing category scope means an overall budget.

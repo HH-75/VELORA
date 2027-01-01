@@ -174,3 +174,21 @@
 - **Work completed:** Labeled the editable note text and read-only rendered preview distinctly, added explanatory copy and separated preview styling. Grouped formatting actions by purpose and added tooltips while retaining accessible names for icon-only controls. Added existing folder/sample metadata to cards and a compact overview using actual visible-note, folder, and pinned counts when three or fewer notes are shown. Confirmed the note model has no creation or modification timestamps, so no dates or schema fields were added.
 - **Verification:** All 88 automated tests passed; JavaScript syntax checks passed for all 35 files; `git diff --check` passed. No new browser screenshot or manual UI check was performed.
 - **Issues and solutions:** None. No localStorage keys, schemas, note records, branding, or other pages were changed. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Savings transactions for Goals
+
+- **Time:** 21:18:30 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, workspace file tools, and the integrated browser.
+- **Main task:** Add euro-denominated goal deposits and withdrawals with integer-cent validation, progress updates, transaction history, and backward-compatible persistence.
+- **Work completed:** Added domain operations for deposits and withdrawals, rejecting invalid or unsafe amounts and withdrawals above the balance. Goal cards for euro-denominated goals now offer accessible transaction dialogs and expandable dated history with optional descriptions; updates recalculate progress and overview status, and a completed goal becomes active if a withdrawal takes it below target. Extended storage validation with optional transaction records while keeping the existing schema and legacy goals valid. Updated Goals styles, README, roadmap, and added domain plus reload-persistence regression tests.
+- **Verification:** All 93 automated tests passed. JavaScript syntax checks passed for every file under `js/` and `tests/`; `git diff --check` passed. The local preview server started, but the integrated browser could not connect to `127.0.0.1:8769`; the server was stopped. No browser-profile data was accessed or changed.
+- **Issues and solutions:** Existing goal values remain compatible; savings history is optional and is appended only by an explicit deposit or withdrawal. Automated tests cover cent arithmetic, overdraft and input rejection, progress/status changes, persistence across reload, and legacy goals without history. Visual and interactive browser verification remains outstanding because the preview endpoint was unreachable from the integrated browser. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Recover legacy transactions with missing descriptions
+
+- **Time:** 22:01:09 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and workspace file tools.
+- **Main task:** Fix the v1 migration rejection reported for two local transactions while preserving the original data and storage keys.
+- **Work completed:** The owner-provided read-only diagnostic showed both v1 transactions lack `description` and have no alternate text fields. V1 validation now accepts these records only after recoverable descriptions are normalized: usable `name`, `title`, `label`, or `memo` text is preferred; otherwise the transaction receives `Onbekende transactie`. All other record fields remain intact. The migration keeps the original v1 value and writes v2 only after the full migrated state validates. Added regression coverage for both missing-description transactions, alternative description fields, reload, and failed writes. Documented this migration rule in the specification.
+- **Verification:** All 95 automated tests passed; JavaScript syntax checks passed for all files under `js/` and `tests/`; `git diff --check` passed. The affected local preview remained stopped and no browser data was migrated or modified.
+- **Issues and solutions:** The prior validation reused the v2-required description rule for v1 records, rejecting otherwise recoverable transaction records. Normalizing descriptions at the v1 migration boundary preserves the transaction records without weakening v2 validation. No commit, push, or deployment was made.

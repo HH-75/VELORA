@@ -92,13 +92,14 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 ## Phase 5 — Goals and integrated summaries
 
-**Status:** Complete. Goals provides create, edit, delete, category filters, search, progress tracking, deadlines, status, and responsive forms. Integrated summaries use the shared source data.
+**Status:** Complete. Goals provides create, edit, delete, category filters, search, progress tracking, deadlines, status, and responsive forms. Euro-denominated goals support deposits and withdrawals with optional descriptions and persistent per-goal transaction history; balances use integer cents for these operations, and completed goals return to in-progress when a withdrawal takes them below target. Integrated summaries use the shared source data.
 
 **Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Keep useful derived information in the relevant sections: weekly task productivity and scheduled activity in Dashboard/Tasks & Planning, finance and budget summaries in Finances, and current goal progress in Goals. Integrate source data into Dashboard with useful links and honest empty states; do not add a standalone Statistics page.
 
 **Tests and verification:**
 
 - Goal CRUD and validation, negative values, zero targets, optional fields, and progress above target.
+- Savings deposits and withdrawals validate positive integer cents, reject overdrafts, update progress, retain transaction history across reloads, and preserve legacy goals without history.
 - Productivity distinct-occurrence counting, same-week completion/due rule, Monday–Sunday boundaries, repeated events, and no-due state.
 - Monthly finance and budget summaries derive from transaction/budget records and handle empty periods.
 - Dashboard summaries update after source-record changes and do not persist or fabricate derived totals.

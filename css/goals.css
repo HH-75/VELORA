@@ -54,3 +54,31 @@
 .goal-choice-svg { width:24px; height:24px; fill:none; stroke:#d881ff; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7; }
 .goal-form-actions { position:sticky; bottom:0; padding-top:16px; background:#14172e; }
 @media (max-width:560px) { .goal-form { padding:18px; }.goal-form-section { padding:14px; }.goal-value-fields { grid-template-columns:1fr; }.goal-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.goal-icon-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.goal-notice { margin:0; padding:11px 14px; border:1px solid rgba(0,232,141,.26); border-radius:12px; background:rgba(0,215,132,.09); color:#a5f3d0; font-size:13px; }
+.goal-notice.is-error { border-color:rgba(255,140,160,.35); background:rgba(255,96,128,.1); color:#ffc2ce; }
+.goal-savings-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.goal-savings-button { min-height:36px; padding:7px 12px; border:1px solid rgba(130,224,185,.22); border-radius:10px; background:rgba(12,167,112,.12); color:#a5f3d0; font:inherit; font-size:12px; font-weight:650; cursor:pointer; transition:background 150ms ease,border-color 150ms ease; }
+.goal-savings-button:hover { border-color:rgba(130,224,185,.48); background:rgba(12,167,112,.2); }
+.goal-savings-button.is-withdrawal { border-color:rgba(244,165,177,.2); background:rgba(194,75,104,.1); color:#f0b3c0; }
+.goal-savings-button.is-withdrawal:hover { border-color:rgba(244,165,177,.45); background:rgba(194,75,104,.18); }
+.goal-savings-history { margin-top:12px; border-top:1px solid rgba(167,158,238,.12); }
+.goal-history-summary { padding:11px 0 2px; color:#c8c2df; font-size:12px; font-weight:650; cursor:pointer; }
+.goal-history-summary:hover { color:#fff; }
+.goal-history-list { display:grid; gap:8px; margin:10px 0 0; padding:0; list-style:none; }
+.goal-history-item { display:flex; justify-content:space-between; gap:12px; padding:10px 11px; border:1px solid rgba(167,158,238,.12); border-radius:11px; background:rgba(8,10,25,.28); }
+.goal-history-item.is-deposit { border-left:3px solid #20d892; }
+.goal-history-item.is-withdrawal { border-left:3px solid #dc8197; }
+.goal-history-description { display:grid; gap:3px; min-width:0; }
+.goal-history-type { color:#e7e2f6; font-size:12px; }
+.goal-history-date { color:#9290ae; font-size:11px; }
+.goal-history-note { margin:3px 0 0; color:#c8c2df; font-size:12px; overflow-wrap:anywhere; }
+.goal-history-amount { flex:0 0 auto; align-self:center; color:#72e3b6; font-size:13px; }
+.is-withdrawal .goal-history-amount { color:#ef9daf; }
+.goal-history-empty { margin:8px 0 12px; color:var(--muted); font-size:12px; }
+.goal-money-dialog { width:min(460px,calc(100vw - 28px)); }
+.goal-transaction-form { display:grid; max-height:calc(100vh - 28px); gap:15px; padding:24px; overflow:auto; }
+.goal-transaction-form .goal-dialog-title { margin:0; }
+.goal-transaction-intro { margin:-8px 0 2px; color:var(--muted); font-size:13px; line-height:1.5; }
+.goal-transaction-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; margin-top:4px; }
+.goal-transaction-actions .task-button { min-height:42px; }
+@media (max-width:560px) { .goal-transaction-form { padding:18px; }.goal-transaction-actions { display:grid; grid-template-columns:1fr; }.goal-transaction-actions .task-button { width:100%; }.goal-history-item { align-items:flex-start; }.goal-history-amount { font-size:12px; } }

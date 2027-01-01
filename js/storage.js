@@ -62,6 +62,24 @@ function isValidTransaction(value) {
     typeof value.date === "string" && Boolean(fromLocalDateKey(value.date)) && isOptionalSampleFlag(value.isSample);
 }
 
+function getLegacyTransactionDescription(value) {
+  if (isNonEmptyString(value.description)) return value.description;
+  for (const field of ["name", "title", "label", "memo"]) {
+    if (isNonEmptyString(value[field])) return value[field].trim();
+  }
+  return "Onbekende transactie";
+}
+
+function normalizeLegacyTransaction(value) {
+  return isNonEmptyString(value.description)
+    ? value
+    : { ...value, description: getLegacyTransactionDescription(value) };
+}
+
+function isValidLegacyTransaction(value) {
+  return isRecord(value) && isValidTransaction(normalizeLegacyTransaction(value));
+}
+
 function isValidBudget(value) {
   return isRecord(value) && isNonEmptyString(value.id) && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.month) &&
     Number.isSafeInteger(value.amountCents) && value.amountCents > 0 &&
@@ -78,7 +96,19 @@ function isValidGoal(value) {
     (value.category === undefined || ["personal", "study", "financial", "health"].includes(value.category)) &&
     (value.status === undefined || ["active", "paused"].includes(value.status)) &&
     (value.icon === undefined || ["target", "finance", "health", "study", "travel", "reading"].includes(value.icon)) &&
+    (value.savingsTransactions === undefined ||
+      (Array.isArray(value.savingsTransactions) &&
+        value.savingsTransactions.every(isValidGoalSavingsTransaction) &&
+        new Set(value.savingsTransactions.map((transaction) => transaction.id)).size === value.savingsTransactions.length)) &&
     isOptionalDate(value.targetDate) && isOptionalSampleFlag(value.isSample);
+}
+
+function isValidGoalSavingsTransaction(value) {
+  return isRecord(value) && isNonEmptyString(value.id) &&
+    ["deposit", "withdrawal"].includes(value.type) &&
+    Number.isSafeInteger(value.amountCents) && value.amountCents > 0 &&
+    typeof value.date === "string" && Boolean(fromLocalDateKey(value.date)) &&
+    (value.description === undefined || (typeof value.description === "string" && value.description.length <= 200));
 }
 
 function isValidNote(value) {
@@ -121,12 +151,15 @@ function isValidState(value, version = 2) {
       new Set(value.taskGroups.map((group) => group.id)).size === value.taskGroups.length &&
       new Set(value.taskGroups.map((group) => group.name.trim().toLocaleLowerCase("nl"))).size === value.taskGroups.length &&
       value.tasks.every((task) => isRecord(task) && (!task.groupId || value.taskGroups.some((group) => group.id === task.groupId))));
+  const transactionsAreValid = Array.isArray(value.transactions) && value.transactions.every(
+    version === 1 ? isValidLegacyTransaction : isValidTransaction
+  );
   return value.schemaVersion === version && typeof value.sampleDataLoaded === "boolean" &&
     Array.isArray(value.tasks) && value.tasks.every(isValidTask) &&
     groupsAreValid &&
     Array.isArray(value.taskEvents) && value.taskEvents.every(isValidTaskEvent) &&
     Array.isArray(value.appointments) && value.appointments.every(isValidAppointment) &&
-    Array.isArray(value.transactions) && value.transactions.every(isValidTransaction) &&
+    transactionsAreValid &&
     Array.isArray(value.budgets) && value.budgets.every(isValidBudget) &&
     Array.isArray(value.goals) && value.goals.every(isValidGoal) &&
     notesAreValid && foldersAreValid &&
@@ -142,7 +175,14 @@ function migrateV1State(value) {
       ? value.settings.density
       : DEFAULT_SETTINGS.density
   };
-  return { ...value, schemaVersion: 2, notes: value.notes ?? [], noteFolders: value.noteFolders ?? [], settings };
+  return {
+    ...value,
+    schemaVersion: 2,
+    transactions: value.transactions.map(normalizeLegacyTransaction),
+    notes: value.notes ?? [],
+    noteFolders: value.noteFolders ?? [],
+    settings
+  };
 }
 
 function removeRetiredSampleAppointment(state) {
