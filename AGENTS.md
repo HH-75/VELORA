@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-LifyTrack is a Dutch-language personal productivity application with seven approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.5. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+LifyTrack is a Dutch-language personal productivity application with seven approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.6. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The supplied LifyTrack logo and app icon, existing reference screenshots, and mountain background are in [images/](images/). Preserve the assets and dark navy/purple visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
@@ -36,7 +36,8 @@ LifyTrack/ (Git metadata omitted)
 │       ├── 0010-lifytrack-rebrand.md
 │       ├── 0011-appointment-management-and-sample-cleanup.md
 │       ├── 0012-mini-games-memory-game.md
-│       └── 0013-reaction-challenge-and-daily-puzzle.md
+│       ├── 0013-reaction-challenge-and-daily-puzzle.md
+│       └── 0014-versioned-complete-backups.md
 ├── images/
 │   ├── LifyTrack-logo.png
 │   ├── LifyTrack-app-icon.png
@@ -50,6 +51,7 @@ LifyTrack/ (Git metadata omitted)
 │   ├── memoryGameStorage.js
 │   ├── reactionChallengeStorage.js
 │   ├── dailyPuzzleStorage.js
+│   ├── backup.js
 │   ├── ui.js
 │   ├── data/
 │   │   └── sampleData.js
@@ -80,6 +82,7 @@ LifyTrack/ (Git metadata omitted)
 │       ├── settings.js
 │       └── tasks.js
 └── tests/
+    ├── backup.test.js
     ├── appointments.test.js
     ├── calendar.test.js
     ├── calculations.test.js
@@ -116,6 +119,7 @@ The app exposes seven approved hash-based routes: Dashboard, Tasks & Planning, N
 - Preserve hash navigation in `js/router.js`; productivity page modules receive application state and the save callback rather than owning persistence. Mini Games receives its dedicated record-storage adapter and must not write to productivity storage.
 - Render user-entered content as text with `textContent`. Never use `innerHTML` for user-controlled content.
 - Validate all editable record types and imported/migrated state before saving and display clear Dutch errors.
+- Keep productivity and each Mini Game in their existing separate keys. Settings exports a versioned complete backup, validates all sections before import, and accepts older productivity-only backups without changing game records.
 - Store transaction values as positive integer cents and derive balances from stored transactions.
 - Store task completion and reopening as separate events; reopening must not delete earlier completion history.
 - Load removable sample data on first launch and do not reload it automatically after records are deleted.

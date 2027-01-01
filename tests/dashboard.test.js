@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { getDashboardData, searchDashboardItems } from "../js/domain/dashboard.js";
+import { getDashboardData, getDashboardEventsForDate, searchDashboardItems } from "../js/domain/dashboard.js";
 import { appendOccurrenceEvent, createTask, getTaskOccurrenceId } from "../js/domain/tasks.js";
 
 test("dashboard separates today's and overdue tasks and includes tasks through today plus six local days", () => {
@@ -141,6 +141,34 @@ test("dashboard schedule combines appointments and task occurrences in chronolog
     ["appointment", "Afspraak", "11:30"],
     ["task", "Taak later", "15:00"]
   ]);
+});
+
+test("Dashboard schedule events are derived for the selected date and empty dates", () => {
+  const state = {
+    tasks: [
+      { id: "today", title: "Vandaag", dueDate: "2026-12-20", recurrence: "none" },
+      { id: "selected", title: "Geselecteerde taak", dueDate: "2026-12-22", time: "09:00", recurrence: "none" }
+    ],
+    taskEvents: [],
+    appointments: [{ id: "appointment", title: "Geselecteerde afspraak", date: "2026-12-22", time: "10:30" }]
+  };
+
+  assert.deepEqual(
+    getDashboardEventsForDate(state, "2026-12-22").map(({ kind, title, time }) => [kind, title, time]),
+    [
+      ["task", "Geselecteerde taak", "09:00"],
+      ["appointment", "Geselecteerde afspraak", "10:30"]
+    ]
+  );
+  assert.deepEqual(getDashboardEventsForDate(state, "2026-12-23"), []);
+});
+
+test("Dashboard calendar selection refreshes its schedule heading and events", async () => {
+  const source = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
+  assert.match(source, /renderScheduleCard\(state, calendarState\.selectedDate, data\.today\)/);
+  assert.match(source, /scheduleCard\.replaceWith\(nextScheduleCard\)/);
+  assert.match(source, /Planning van \$\{formatAccessibleDate\(date\)\}/);
+  assert.match(source, /Er staan op deze dag geen taken of afspraken gepland\./);
 });
 
 test("dashboard notifications include overdue and incomplete today's tasks only", () => {

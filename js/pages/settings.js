@@ -35,8 +35,8 @@ function setFeedback(feedback, message = "", isError = false) {
   feedback.setAttribute("aria-live", isError ? "assertive" : "polite");
 }
 
-function downloadData(state) {
-  const data = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+function downloadData(backup) {
+  const data = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(data);
   const link = createElement("a");
   link.href = url;
@@ -54,7 +54,7 @@ function downloadData(state) {
   }
 }
 
-export function renderSettings(initialState, saveState, { parseImport, clearData }) {
+export function renderSettings(initialState, saveState, { parseImport, createBackup, saveImport, clearData }) {
   const content = document.querySelector("#page-content");
   if (!content) return;
 
@@ -135,7 +135,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     dataCopy.append(
       createElement("p", "eyebrow", "BACK-UP"),
       createElement("h2", "task-panel-title", "Lokale gegevens"),
-      createElement("p", "settings-panel-description", "Je gegevens blijven in deze browser. Mini Games-records staan apart en zitten niet in de reservekopie. Maak een reservekopie voordat je gegevens vervangt of wist.")
+      createElement("p", "settings-panel-description", "Je gegevens blijven in deze browser. Een volledige reservekopie bevat je productiviteitsgegevens en de records van Memory Game, Reaction Challenge en Daily Puzzle. Oudere productiviteitsback-ups blijven importeerbaar; daarbij blijven je huidige Mini Games-records ongewijzigd.")
     );
     dataHeader.append(dataMark, dataCopy);
     const dataHeading = dataCopy.querySelector("h2");
@@ -145,7 +145,8 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     exportButton.type = "button";
     exportButton.addEventListener("click", () => {
       try {
-        downloadData(state);
+        if (typeof createBackup !== "function") throw new Error("Back-ups maken is momenteel niet beschikbaar.");
+        downloadData(createBackup());
         setFeedback(feedback, "Reservekopie gedownload.");
       } catch (error) {
         setFeedback(feedback, error.message || "De reservekopie kon niet worden gedownload.", true);
@@ -167,13 +168,21 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
         const imported = parseImport(await file.text());
         const confirmed = await requestConfirmation({
           title: "Bestaande gegevens vervangen?",
-          message: "Import vervangt alle huidige LifyTrack-gegevens. Exporteer eerst een reservekopie als je deze wilt bewaren.",
+          message: imported.miniGames
+            ? "Deze volledige reservekopie vervangt je productiviteitsgegevens en alle drie je Mini Games-records. Exporteer eerst een reservekopie als je huidige gegevens wilt bewaren."
+            : "Deze oudere reservekopie vervangt je productiviteitsgegevens. Je huidige Mini Games-records blijven behouden. Exporteer eerst een reservekopie als je huidige gegevens wilt bewaren.",
           confirmLabel: "Gegevens vervangen"
         });
         if (!confirmed) return;
-        saveState(imported);
-        document.documentElement.dataset.density = imported.settings.density;
-        render(imported, "Gegevens geïmporteerd.");
+        if (typeof saveImport !== "function") throw new Error("Importeren is momenteel niet beschikbaar.");
+        const importedState = saveImport(imported);
+        document.documentElement.dataset.density = importedState.settings.density;
+        render(
+          importedState,
+          imported.miniGames
+            ? "Volledige LifyTrack-reservekopie geïmporteerd."
+            : "Productiviteitsgegevens geïmporteerd; je Mini Games-records zijn behouden."
+        );
       } catch (error) {
         setFeedback(feedback, error.message || "De gegevens konden niet worden geïmporteerd.", true);
       } finally {

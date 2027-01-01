@@ -75,6 +75,9 @@ test("settings UI exposes approved preferences and guarded local data controls",
   assert.match(source, /Eerste dag van de kalenderweek/);
   assert.match(source, /Gegevens exporteren/);
   assert.match(source, /Gegevens importeren/);
+  assert.match(source, /volledige reservekopie bevat je productiviteitsgegevens/);
+  assert.match(source, /Oudere productiviteitsback-ups blijven importeerbaar/);
+  assert.match(source, /saveImport\(imported\)/);
   assert.match(source, /form\.noValidate = true/);
   assert.match(source, /Reservekopie gedownload\./);
   assert.match(source, /De reservekopie kon niet worden gedownload/);

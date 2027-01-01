@@ -30,6 +30,44 @@ function fakeStorage(initial = null, legacy = null) {
   };
 }
 
+function createStateWithAllCollections() {
+  const state = createEmptyState(true);
+  state.tasks = [{ id: "task-1", title: "Taak", priority: "normal", recurrence: "none", occurrenceId: "task-1::once" }];
+  state.taskGroups = [{ id: "group-1", name: "Studie" }];
+  state.taskEvents = [{
+    id: "event-1",
+    taskOccurrenceId: "task-1::once",
+    action: "completed",
+    timestamp: "2027-01-02T09:00:00.000Z",
+    localDate: "2027-01-02"
+  }];
+  state.appointments = [{ id: "appointment-1", title: "Afspraak", date: "2027-01-02", time: "10:00" }];
+  state.transactions = [{
+    id: "transaction-1",
+    description: "Uitgave",
+    type: "expense",
+    amountCents: 1250,
+    category: "Eten",
+    date: "2027-01-02"
+  }];
+  state.budgets = [{ id: "budget-1", month: "2027-01", amountCents: 50000 }];
+  state.goals = [{
+    id: "goal-1",
+    title: "Spaardoel",
+    currentValue: 10,
+    targetValue: 100,
+    savingsTransactions: [{
+      id: "savings-1",
+      type: "deposit",
+      amountCents: 1000,
+      date: "2027-01-02"
+    }]
+  }];
+  state.notes = [{ id: "note-1", title: "Notitie", body: "Inhoud" }];
+  state.noteFolders = [{ id: "folder-1", name: "Persoonlijk" }];
+  return state;
+}
+
 test("the rebrand preserves both established browser storage keys", () => {
   assert.equal(LEGACY_STORAGE_KEY, "velora.applicationData.v1");
   assert.equal(STORAGE_KEY, "velora.applicationData.v2");
@@ -382,6 +420,83 @@ test("task group validation rejects duplicate names and dangling task assignment
   ]) {
     assert.throws(() => storage.save(invalidState), /ongeldige structuur/);
   }
+});
+
+test("imports and storage reject duplicate IDs in every productivity collection", () => {
+  const state = createStateWithAllCollections();
+  const saved = JSON.stringify(state);
+  const backing = fakeStorage(saved);
+  const storage = createStorage(backing);
+  const cases = [
+    ["tasks", (duplicate) => { duplicate.title = "Andere taak"; }],
+    ["taskGroups", (duplicate) => { duplicate.name = "Werk"; }],
+    ["taskEvents", (duplicate) => { duplicate.action = "reopened"; }],
+    ["appointments", (duplicate) => { duplicate.title = "Andere afspraak"; }],
+    ["transactions", (duplicate) => { duplicate.description = "Andere uitgave"; }],
+    ["budgets", (duplicate) => { duplicate.amountCents = 60000; }],
+    ["goals", (duplicate) => { duplicate.title = "Ander doel"; }],
+    ["notes", (duplicate) => { duplicate.title = "Andere notitie"; }],
+    ["noteFolders", (duplicate) => { duplicate.name = "Werk"; }]
+  ];
+
+  for (const [collection, customizeDuplicate] of cases) {
+    const candidate = JSON.parse(saved);
+    const duplicate = { ...candidate[collection][0] };
+    customizeDuplicate(duplicate);
+    candidate[collection].push(duplicate);
+    assert.throws(() => storage.parseImport(candidate), /geldige LifyTrack-gegevens/, collection);
+    assert.throws(() => storage.save(candidate), /ongeldige structuur/, collection);
+    assert.equal(backing.read(), saved, `${collection} rejection must not overwrite saved data`);
+
+    const invalidStoredValue = JSON.stringify(candidate);
+    const invalidBacking = fakeStorage(invalidStoredValue);
+    assert.throws(() => createStorage(invalidBacking).load(), /ongeldige of niet-ondersteunde structuur/, collection);
+    assert.equal(invalidBacking.read(), invalidStoredValue, `${collection} load rejection must preserve stored data`);
+  }
+
+  const duplicateSavingsTransaction = JSON.parse(saved);
+  duplicateSavingsTransaction.goals[0].savingsTransactions.push({
+    ...duplicateSavingsTransaction.goals[0].savingsTransactions[0],
+    amountCents: 2000
+  });
+  assert.throws(() => storage.parseImport(duplicateSavingsTransaction), /geldige LifyTrack-gegevens/);
+  assert.equal(backing.read(), saved);
+});
+
+test("duplicate IDs in legacy imports are rejected without changing existing data", () => {
+  const backing = fakeStorage(JSON.stringify(createStateWithAllCollections()));
+  const storage = createStorage(backing);
+  const saved = backing.read();
+  const legacy = createSampleState(new Date(2027, 0, 2));
+  legacy.tasks.push({ ...legacy.tasks[0], title: "Dubbele taak-ID" });
+
+  assert.throws(() => storage.parseImport(JSON.stringify(legacy)), /geldige LifyTrack-gegevens/);
+  assert.equal(backing.read(), saved);
+  assert.deepEqual(storage.load(), JSON.parse(saved));
+});
+
+test("storage validation rejects unsupported task priorities and accepts supported or unset values", () => {
+  for (const priority of ["low", "normal", "high", null, undefined]) {
+    const state = createStateWithAllCollections();
+    if (priority === undefined) delete state.tasks[0].priority;
+    else state.tasks[0].priority = priority;
+    assert.doesNotThrow(() => createStorage().parseImport(state));
+  }
+
+  const legacy = createSampleState(new Date(2027, 0, 2));
+  delete legacy.tasks[0].priority;
+  assert.doesNotThrow(() => createStorage().parseImport(legacy));
+
+  const state = createStateWithAllCollections();
+  const backing = fakeStorage(JSON.stringify(state));
+  const storage = createStorage(backing);
+  const saved = backing.read();
+  const invalidState = JSON.parse(saved);
+  invalidState.tasks[0].priority = "urgent";
+
+  assert.throws(() => storage.parseImport(invalidState), /geldige LifyTrack-gegevens/);
+  assert.throws(() => storage.save(invalidState), /ongeldige structuur/);
+  assert.equal(backing.read(), saved);
 });
 
 test("older valid stored state without notes loads with an empty notes collection", () => {

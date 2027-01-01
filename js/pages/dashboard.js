@@ -1,4 +1,4 @@
-import { getDashboardData, searchDashboardItems } from "../domain/dashboard.js";
+import { getDashboardData, getDashboardEventsForDate, searchDashboardItems } from "../domain/dashboard.js";
 import { appendOccurrenceEvent } from "../domain/tasks.js";
 import {
   addLocalMonths,
@@ -213,7 +213,7 @@ function renderTaskList(container, tasks, state, onChange, emptyText) {
 
 function renderTimeline(container, events, state) {
   if (events.length === 0) {
-    container.append(emptyMessage("Er staan vandaag geen taken of afspraken gepland."));
+    container.append(emptyMessage("Er staan op deze dag geen taken of afspraken gepland."));
     return;
   }
   const list = element("ol", "dashboard-timeline");
@@ -242,6 +242,13 @@ function renderTimeline(container, events, state) {
     list.append(row);
   }
   container.append(list);
+}
+
+function renderScheduleCard(state, date, today) {
+  const title = date === today ? "Planning van vandaag" : `Planning van ${formatAccessibleDate(date)}`;
+  const section = card(title, "dashboard-schedule-card", "planning");
+  renderTimeline(section, getDashboardEventsForDate(state, date), state);
+  return section;
 }
 
 function renderUpcomingTasks(container, tasks, today, settings) {
@@ -609,13 +616,11 @@ export function renderDashboard(state, saveState, now = new Date(), viewState = 
   taskHeader.append(addTask);
   renderTaskList(todayCard, data.todayOccurrences, state, onTaskChange, "Je hebt vandaag geen taken gepland.");
 
-  const scheduleCard = card("Planning van vandaag", "dashboard-schedule-card", "planning");
-  renderTimeline(scheduleCard, data.todayEvents, state);
-
   const primary = element("div", "dashboard-primary");
   primary.append(summary);
   const activities = element("div", "dashboard-activities");
-  activities.append(todayCard, scheduleCard);
+  let scheduleCard;
+  activities.append(todayCard);
   primary.append(activities);
 
   const rail = element("aside", "dashboard-rail", "");
@@ -624,8 +629,12 @@ export function renderDashboard(state, saveState, now = new Date(), viewState = 
     const next = renderMiniCalendar(data, calendarState, refreshCalendar);
     if (miniCalendar) miniCalendar.replaceWith(next);
     miniCalendar = next;
+    const nextScheduleCard = renderScheduleCard(state, calendarState.selectedDate, data.today);
+    if (scheduleCard) scheduleCard.replaceWith(nextScheduleCard);
+    scheduleCard = nextScheduleCard;
   };
   refreshCalendar();
+  activities.append(scheduleCard);
   const upcomingCard = card("Aankomende taken", "dashboard-upcoming-card", "tasks");
   renderUpcomingTasks(upcomingCard, data.upcomingTasks, data.today, state.settings);
   const upcomingLink = element("a", "dashboard-view-all", "Alles bekijken →");

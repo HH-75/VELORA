@@ -2,6 +2,7 @@ import { createStorage } from "./storage.js";
 import { createMemoryGameStorage } from "./memoryGameStorage.js";
 import { createReactionChallengeStorage } from "./reactionChallengeStorage.js";
 import { createDailyPuzzleStorage } from "./dailyPuzzleStorage.js";
+import { createLifyTrackBackup, parseLifyTrackBackup } from "./backup.js";
 import { initializeRouter } from "./router.js";
 import { renderErrorState, renderLoadingState } from "./ui.js";
 
@@ -23,7 +24,13 @@ try {
       storage.save(nextState);
     },
     parseImport(input) {
-      return storage.parseImport(input);
+      return parseLifyTrackBackup(input, (productivity) => storage.parseImport(productivity));
+    },
+    createBackup(currentState) {
+      const miniGames = Object.fromEntries(
+        Object.entries(gameStorage).map(([key, gameRecords]) => [key, gameRecords.load()])
+      );
+      return createLifyTrackBackup(currentState, miniGames);
     },
     clearData() {
       const result = storage.clear();

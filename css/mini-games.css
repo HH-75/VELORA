@@ -171,6 +171,7 @@
 .reaction-action { justify-self: center; min-width: min(100%, 250px); }
 .reaction-saved-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .daily-puzzle-panel { display: grid; gap: 15px; }
+.daily-puzzle-panel .mini-game-storage-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .daily-puzzle-panel .mini-game-screen-heading { margin: 0; }
 .daily-puzzle-date { color: #bdb4dc; }
 .daily-puzzle-category { justify-self: start; padding: 5px 10px; border: 1px solid rgba(189, 79, 255, .28); border-radius: 99px; background: rgba(130, 62, 199, .2); color: #e4c4ff; font-size: 11px; font-weight: 700; }

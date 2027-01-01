@@ -109,7 +109,7 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 **Status:** Implemented. The overview offers three playable games: Brain Break – Memory Game, Reaction Challenge, and Daily Puzzle.
 
-**Grouped work:** Keep the dedicated Mini Games route and overview cards separate from productivity pages and state. Preserve the twelve-card/six-pair memory game and its `lifytrack.memoryGame.v1` records. Add a five-attempt reaction-time session with randomized waits, false-start penalties, and validated best/average statistics under `lifytrack.reactionChallenge.v1`. Add a deterministic local-date daily puzzle with answers, two hints, solution reveal, persisted progress, unique daily completion, and derived streak statistics under `lifytrack.dailyPuzzle.v1`. The Settings clear-data action removes all game records; productivity import/export remains unchanged.
+**Grouped work:** Keep the dedicated Mini Games route and overview cards separate from productivity pages and state. Preserve the twelve-card/six-pair memory game and its `lifytrack.memoryGame.v1` records. Add a five-attempt reaction-time session with randomized waits, false-start penalties, and validated best/average statistics under `lifytrack.reactionChallenge.v1`. Add a deterministic local-date daily puzzle with a finite 27-puzzle rotation, answers, two hints, solution reveal, persisted progress, unique daily completion, and derived streak statistics under `lifytrack.dailyPuzzle.v1`; preserve progress and history from the previous nine-puzzle rotation and retry failed writes without claiming they were saved. Settings exports a versioned complete backup with validated records from all three game keys, continues to import productivity-only backups without changing game records, and clears all game records only after explicit confirmation.
 
 **Tests and verification:**
 
@@ -118,6 +118,8 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 - A new round resets board state; completed results update and persist personal best, attempts, and elapsed-time statistics.
 - Reaction logic covers bounded randomized delays, false starts, duplicate/invalid clicks, five-attempt session completion, average/best calculations, and record persistence.
 - Daily puzzle tests cover deterministic selection, local date keys, all answer entries, hints, completion/give-up, persisted progress, unique completion, current/longest streaks, and malformed records.
+- Daily puzzle regression tests cover all 27 selections before the finite rotation repeats, compatibility with the former nine-puzzle mapping, failed writes, and successful retry.
+- Backup tests cover all game records in the versioned export, validation of each game type before mutation, legacy productivity-only imports, and preservation of existing records on invalid or failed imports.
 - Malformed or invalid game records are rejected without modifying their key or application storage; Settings cleanup targets each separate game key.
 - The overview exposes all three playable game cards and shows only saved, data-derived statistics.
 - Verify responsive desktop/tablet/mobile layout, keyboard operation, focus, reduced-motion behavior, and complete-round feedback.

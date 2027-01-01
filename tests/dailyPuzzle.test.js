@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   DAILY_HINT_LIMIT,
   DAILY_PUZZLES,
   createDailyProgress,
   ensureDailyProgress,
   getDailyPuzzle,
+  getDailyPuzzleById,
   getDailyPuzzleStatistics,
   getLocalDateKey,
   isLocalDateKey,
@@ -16,6 +18,7 @@ import {
 } from "../js/domain/dailyPuzzle.js";
 import {
   createDailyPuzzleStorage,
+  createDailyPuzzleProgressWriter,
   DAILY_PUZZLE_STORAGE_KEY,
   isValidDailyPuzzleRecords
 } from "../js/dailyPuzzleStorage.js";
@@ -33,25 +36,37 @@ test("daily puzzle selection is deterministic for local calendar dates", () => {
   assert.equal(getLocalDateKey(localDate), "2027-01-01");
   assert.equal(getDailyPuzzle("2027-01-01").id, getDailyPuzzle("2027-01-01").id);
   assert.notEqual(getDailyPuzzle("2027-01-01").id, getDailyPuzzle("2027-01-02").id);
-  const types = new Set(Array.from({ length: DAILY_PUZZLES.length }, (_, index) => {
+  const selected = Array.from({ length: DAILY_PUZZLES.length }, (_, index) => {
     const date = new Date(Date.UTC(2027, 0, 1 + index)).toISOString().slice(0, 10);
-    return getDailyPuzzle(date).type;
-  }));
+    return getDailyPuzzle(date).id;
+  });
+  assert.equal(new Set(selected).size, DAILY_PUZZLES.length);
+  const nextCycleDate = new Date(Date.UTC(2027, 0, 1 + DAILY_PUZZLES.length)).toISOString().slice(0, 10);
+  assert.equal(getDailyPuzzle(nextCycleDate).id, selected[0]);
+  const types = new Set(DAILY_PUZZLES.map((puzzle) => puzzle.type));
   assert.deepEqual([...types].sort(), ["Getallenreeks", "Patroon", "Redeneren"]);
+  assert.ok(DAILY_PUZZLES.length > 9);
   assert.equal(isLocalDateKey("2027-02-29"), false);
   assert.equal(isLocalDateKey("2028-02-29"), true);
 });
 
 test("daily puzzles accept correct answers and reject incorrect answers", () => {
+  const startOrdinal = Math.floor(Date.UTC(2027, 0, 1) / 86400000);
   for (let index = 0; index < DAILY_PUZZLES.length; index += 1) {
-    const date = new Date(Date.UTC(2027, 0, 1 + index)).toISOString().slice(0, 10);
+    const offset = (index - startOrdinal % DAILY_PUZZLES.length + DAILY_PUZZLES.length) %
+      DAILY_PUZZLES.length;
+    const date = new Date(Date.UTC(2027, 0, 1 + offset)).toISOString().slice(0, 10);
     const puzzle = getDailyPuzzle(date);
+    assert.equal(puzzle, DAILY_PUZZLES[index]);
+    assert.equal(puzzle.hints.length, DAILY_HINT_LIMIT);
     const progress = createDailyProgress(date);
     assert.equal(submitDailyAnswer(progress, puzzle, puzzle.answers[0]).correct, true);
     const wrong = submitDailyAnswer(progress, puzzle, "__not_the_answer__");
     assert.equal(wrong.correct, false);
     assert.equal(wrong.progress.status, "playing");
     assert.equal(wrong.progress.attempts, 1);
+    assert.equal(useDailyHint(progress, puzzle).hint, puzzle.hints[0]);
+    assert.equal(useDailyHint(useDailyHint(progress, puzzle).progress, puzzle).hint, puzzle.hints[1]);
   }
 });
 
@@ -152,6 +167,82 @@ test("daily progress and completed history survive reloads without duplicate day
   assert.equal(reloaded.today.status, "solved");
   assert.equal(recordDailyCompletion(reloaded, reloaded.today).completedDays.length, 1);
   assert.equal(isValidDailyPuzzleRecords(reloaded), true);
+});
+
+test("legacy daily progress and completions remain valid when the puzzle bank expands", () => {
+  let date = "2027-01-01";
+  for (let offset = 0; offset < DAILY_PUZZLES.length; offset += 1) {
+    const candidate = new Date(Date.UTC(2027, 0, 1 + offset)).toISOString().slice(0, 10);
+    const [year, month, day] = candidate.split("-").map(Number);
+    const ordinal = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+    if (DAILY_PUZZLES[ordinal % 9].id !== getDailyPuzzle(candidate).id) {
+      date = candidate;
+      break;
+    }
+  }
+  const legacyPuzzle = DAILY_PUZZLES[Math.floor(Date.UTC(
+    Number(date.slice(0, 4)),
+    Number(date.slice(5, 7)) - 1,
+    Number(date.slice(8, 10))
+  ) / 86400000) % 9];
+  const legacyRecords = {
+    schemaVersion: 1,
+    completedDays: [],
+    today: { date, puzzleId: legacyPuzzle.id, status: "playing", hintsUsed: 1, attempts: 2 }
+  };
+
+  assert.equal(isValidDailyPuzzleRecords(legacyRecords), true);
+  assert.equal(ensureDailyProgress(legacyRecords, date), legacyRecords);
+  assert.equal(getDailyPuzzleById(ensureDailyProgress(legacyRecords, date).today.puzzleId), legacyPuzzle);
+
+  const solvedProgress = submitDailyAnswer(legacyRecords.today, legacyPuzzle, legacyPuzzle.answers[0]).progress;
+  const completedRecords = recordDailyCompletion(EMPTY_RECORDS, solvedProgress);
+  assert.equal(isValidDailyPuzzleRecords(completedRecords), true);
+  assert.equal(ensureDailyProgress(completedRecords, date).today.puzzleId, legacyPuzzle.id);
+  assert.equal(ensureDailyProgress(completedRecords, date).today.status, "solved");
+});
+
+test("failed puzzle writes retain the last saved progress and can be retried", () => {
+  let failWrites = false;
+  const values = new Map();
+  const backing = {
+    getItem(key) { return values.get(key) ?? null; },
+    setItem(key, value) {
+      if (failWrites) throw new Error("quota exceeded");
+      values.set(key, value);
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const storage = createDailyPuzzleStorage(backing);
+  const savedRecords = storage.load();
+  const writer = createDailyPuzzleProgressWriter(storage, savedRecords);
+  const date = "2027-01-01";
+  const attemptedRecords = ensureDailyProgress(savedRecords, date);
+  const originalSavedValue = values.get(DAILY_PUZZLE_STORAGE_KEY) ?? null;
+  failWrites = true;
+
+  const failed = writer.save(attemptedRecords);
+  assert.equal(failed.saved, false);
+  assert.match(failed.error.message, /opgeslagen/);
+  assert.deepEqual(writer.records, savedRecords);
+  assert.equal(writer.hasPendingSave, true);
+  assert.equal(values.get(DAILY_PUZZLE_STORAGE_KEY) ?? null, originalSavedValue);
+  assert.deepEqual(storage.load(), savedRecords);
+
+  failWrites = false;
+  const recovered = writer.retry();
+  assert.equal(recovered.saved, true);
+  assert.equal(writer.hasPendingSave, false);
+  assert.deepEqual(storage.load(), attemptedRecords);
+});
+
+test("daily puzzle UI marks unsaved progress and offers a safe retry", async () => {
+  const source = await readFile(new URL("../js/pages/dailyPuzzle.js", import.meta.url), "utf8");
+  assert.match(source, /createDailyPuzzleProgressWriter/);
+  assert.match(source, /retryButton\.addEventListener\("click"/);
+  assert.match(source, /writer\?\.hasPendingSave/);
+  assert.match(source, /vernieuwen herstelt de laatst opgeslagen voortgang/);
+  assert.match(source, /!writer \|\| progress\.status !== "playing"/);
 });
 
 test("existing completion for today's date restores its solved or revealed state", () => {

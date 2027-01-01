@@ -29,6 +29,7 @@ import {
   createTaskGroup,
   deleteTaskGroup,
   DEFAULT_TASK_GROUPS,
+  getInitialTaskGroupId,
   getTaskGroups,
   UNGROUPED_TASK_GROUP,
   updateTaskGroup
@@ -826,7 +827,7 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
   let state = initialState;
   let activeTab = "tasks";
   let selectedDate = getToday();
-  let selectedGroupId = getTaskGroups(state)[0]?.id ?? UNGROUPED_TASK_GROUP.id;
+  let selectedGroupId = getInitialTaskGroupId(state);
   let editingId = state.tasks.some((task) => task.id === initialEditingId) ? initialEditingId : null;
   let editingAppointmentId = null;
   let addingTask = false;
@@ -917,7 +918,7 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
     if (subtitle) subtitle.textContent = "Plan je taken, volg je voortgang en houd overzicht op je dag.";
 
     const groups = getTaskGroups(state);
-    if (!groups.some((group) => group.id === selectedGroupId)) selectedGroupId = groups[0]?.id ?? UNGROUPED_TASK_GROUP.id;
+    if (!groups.some((group) => group.id === selectedGroupId)) selectedGroupId = getInitialTaskGroupId(state);
     const controls = createHeaderControls(state, { edit: editTask });
     const tabs = createTabs(activeTab, (nextTab) => {
       activeTab = nextTab;
@@ -1014,7 +1015,7 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
           try {
             const nextState = deleteTaskGroup({ ...state, taskGroups: getPersistentGroups(state) }, selectedGroup.id);
             saveState(nextState);
-            selectedGroupId = getTaskGroups(nextState)[0]?.id ?? UNGROUPED_TASK_GROUP.id;
+            selectedGroupId = getInitialTaskGroupId(nextState);
             render(nextState);
           } catch (error) {
             render(state, error.message || "De taakgroep kon niet worden verwijderd.");

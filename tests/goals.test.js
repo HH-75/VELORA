@@ -142,3 +142,12 @@ test("goal modal wires submit and cancel actions explicitly", async () => {
   assert.match(source, /submit = el\("button"[^;]*Doel bewaren/);
   assert.match(source, /closeModal\(\)/);
 });
+
+test("goals search keeps its toolbar mounted outside result rendering", async () => {
+  const source = await readFile(new URL("../js/pages/goals.js", import.meta.url), "utf8");
+  const renderer = source.slice(source.indexOf("export function renderGoals"));
+
+  assert.equal((renderer.match(/makeSearchToolbar\(/g) ?? []).length, 1);
+  assert.equal((renderer.match(/header\?\.append\(toolbar\)/g) ?? []).length, 1);
+  assert.match(renderer, /const toolbar = makeSearchToolbar\(\(value\) => \{\s*query = value;\s*render\(\);\s*\}\);/);
+});

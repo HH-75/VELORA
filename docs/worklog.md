@@ -221,3 +221,33 @@
 - **Verification:** All 124 automated tests passed. JavaScript syntax checks passed for all 48 files under `js/` and `tests/`; `git diff --check` passed after removing one trailing-space finding. In the integrated browser, inspected the Mini Games cards at a narrow viewport, completed a Memory Game pair, and observed a Reaction Challenge signal and measured result. The reaction session was left incomplete; no game records were written. Automated tests cover false starts, reaction averages/personal bests, daily answers/hints/completion/streaks, persistence, key isolation, and corrupt data preservation.
 - **Issues and solutions:** A separate preview server could not be connected to by the integrated browser, so the existing local preview was used for non-persisting interactions. The Daily Puzzle was not opened in that existing browser profile because opening it would create daily progress in its local storage; its behavior is covered by automated tests. An initial diff check found trailing whitespace in ADR 0012; it was removed and the check passed.
 - **Limitations:** A full reaction session, Daily Puzzle UI interactions, desktop/tablet layouts, explicit small-screen viewport sizing, and current Chrome/Firefox/real-phone checks remain manual follow-ups. No commit, push, or deployment was made.
+
+## 2027-01-02 — Validate productivity record identities
+
+- **Time:** 00:13 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and workspace file tools.
+- **Main task:** Reject duplicate record IDs and unsupported task priorities during productivity import and storage validation without changing existing user data or storage keys.
+- **Work completed:** Added per-collection ID uniqueness checks for tasks, task groups, completion events, appointments, transactions, budgets, goals, notes, and note folders; preserved existing uniqueness checks for savings transactions. Storage validation now accepts the supported task priorities (`low`, `normal`, `high`) and unset optional priorities, while rejecting unsupported values. Added regression tests for duplicate IDs, legacy and current imports, invalid stored records, task priorities, and preservation of existing saved data.
+- **Verification:** All 127 automated tests passed. JavaScript syntax checks passed for all 48 files under `js/` and `tests/`. `git diff --check` passed.
+- **Issues and solutions:** Task priority is optional in existing records, so validation continues to accept missing or `null` values while rejecting unsupported non-null values. No schema or storage-key change was needed.
+- **Limitations:** No browser check was needed for these storage-validation changes. No commit, push, or deployment was made.
+
+## 2027-01-02 — Focused Dashboard, Tasks, and Goals UX fixes
+
+- **Time:** 00:21 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and workspace file tools.
+- **Main task:** Fix Dashboard selected-date scheduling, Tasks' initial group selection, and Goals search focus without changing storage or visual design.
+- **Work completed:** Dashboard calendar selection now refreshes its adjacent schedule with task and appointment events for that local date, an updated heading, and a date-appropriate empty state. Tasks now initially prefers "Niet ingedeeld" when populated, otherwise the first populated group, while retaining normal group selection. Goals search now keeps its toolbar and input mounted while filtering results. Added focused domain and renderer regression tests.
+- **Verification:** All 131 automated tests passed. JavaScript syntax checks passed for all 48 files under `js/` and `tests/`. `git diff --check` passed.
+- **Issues and solutions:** No schema or persistence changes were needed. Existing uncommitted storage-integrity changes were preserved.
+- **Limitations:** Manual browser checks for date selection/heading updates, populated-group initial selection, and uninterrupted Goals typing remain outstanding. No commit, push, or deployment was made.
+
+## 2027-01-02 — Daily Puzzle variety and complete backups
+
+- **Time:** 00:43:56 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, and workspace file tools.
+- **Main task:** Expand Daily Puzzle variety, make failed progress writes explicit and retryable, and include all Mini Games records in a versioned Settings backup without breaking older productivity-only backups.
+- **Work completed:** Expanded the finite puzzle bank from 9 to 27 tested entries, preserving old puzzle IDs and accepting the former nine-puzzle date mapping so saved progress/history remains valid. Daily Puzzle now advances its in-memory saved snapshot only after storage succeeds, marks unsaved progress with a clear error, offers a retry, and disables gameplay if records cannot be loaded. Settings now exports a versioned complete backup containing productivity plus all three validated game records; imports validate before confirmation/writes, preserve all game keys for older productivity-only files, and restore prior game records if a later backup write fails. Updated the approved specification to v5.6, roadmap, README, project guidance, and ADRs 0012–0014. Existing storage keys and schemas were not changed.
+- **Verification:** All 139 automated tests passed. JavaScript syntax checks passed for all 50 files under `js/` and `tests/`. `git diff --check` passed. Tests cover the full finite puzzle rotation, hints and answers, prior rotation compatibility, failed writes and retry, complete backups, each game-record validator, legacy backup imports, invalid-import preservation, and write rollback.
+- **Issues and solutions:** The first focused test run exposed a misplaced test helper caused by patch context; it was moved to module scope. A backup test initially tried to create invalid data through the validated export helper, which correctly rejected it; the fixture was adjusted to represent a manually corrupted imported file. A whitespace check found trailing whitespace on the edited ADR status line; it was removed and the final check passed.
+- **Limitations:** No manual browser checks were performed. No storage keys or saved browser data were changed. No commit, push, or deployment was made; pre-existing uncommitted changes were preserved.

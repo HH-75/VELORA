@@ -1,7 +1,7 @@
 import {
   DAILY_HINT_LIMIT,
   DAILY_PUZZLES,
-  getDailyPuzzle,
+  isDailyPuzzleForDate,
   isLocalDateKey
 } from "./domain/dailyPuzzle.js";
 
@@ -26,7 +26,7 @@ export function isValidDailyPuzzleRecords(value) {
         day.date <= previousDate ||
         typeof day.solved !== "boolean" ||
         !DAILY_PUZZLES.some((puzzle) =>
-          puzzle.id === day.puzzleId && getDailyPuzzle(day.date).id === day.puzzleId)) {
+            puzzle.id === day.puzzleId && isDailyPuzzleForDate(day.puzzleId, day.date))) {
       return false;
     }
     previousDate = day.date;
@@ -36,7 +36,7 @@ export function isValidDailyPuzzleRecords(value) {
   const progress = value.today;
   if (!progress || typeof progress !== "object" || Array.isArray(progress) ||
       !isLocalDateKey(progress.date) ||
-      getDailyPuzzle(progress.date).id !== progress.puzzleId ||
+      !isDailyPuzzleForDate(progress.puzzleId, progress.date) ||
       !["playing", "solved", "revealed"].includes(progress.status) ||
       !Number.isSafeInteger(progress.hintsUsed) ||
       progress.hintsUsed < 0 || progress.hintsUsed > DAILY_HINT_LIMIT ||
@@ -105,6 +105,41 @@ export function createDailyPuzzleStorage(storage) {
       } catch (error) {
         throw new Error("De puzzelvoortgang kon niet uit browseropslag worden verwijderd.", { cause: error });
       }
+    }
+  };
+}
+
+export function createDailyPuzzleProgressWriter(storage, initialRecords) {
+  let savedRecords = initialRecords;
+  let pendingRecords = null;
+
+  function save(records) {
+    try {
+      storage.save(records);
+      savedRecords = records;
+      pendingRecords = null;
+      return { saved: true, error: null };
+    } catch (error) {
+      pendingRecords = records;
+      return {
+        saved: false,
+        error: error instanceof Error ? error : new Error("De puzzelvoortgang kon niet worden opgeslagen.")
+      };
+    }
+  }
+
+  return {
+    get records() {
+      return savedRecords;
+    },
+    get hasPendingSave() {
+      return pendingRecords !== null;
+    },
+    save,
+    retry() {
+      return pendingRecords === null
+        ? { saved: true, error: null }
+        : save(pendingRecords);
     }
   };
 }

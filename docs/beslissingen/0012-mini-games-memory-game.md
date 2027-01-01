@@ -1,6 +1,6 @@
 # ADR 0012: Mini Games and Brain Break Memory Game
 
-**Status:** Accepted; scope expanded in part by ADR 0013
+**Status:** Accepted; scope expanded by ADR 0013 and backup behavior updated by ADR 0014
 **Date:** 2027-01-01
 
 ## Context
@@ -20,7 +20,7 @@ Keep game rules in `js/domain/memoryGame.js`, Memory Game rendering in `js/pages
 ## Consequences
 
 - The approved navigation now has seven destinations. Settings remains visually separated as a utility destination.
-- Mini Games is separate from productivity state and does not change import/export or application-data migration. Its records are not included in backups, but are removed by the explicit Settings clear-data action.
+- Mini Games is separate from productivity state and does not change application-data migration. At the time of this decision its records were excluded from backups; later complete-backup behavior is recorded in ADR 0014. Records are removed by the explicit Settings clear-data action.
 - Reaction Challenge and Daily Puzzle were initially deferred; their later implementation is recorded in ADR 0013.
 - Timer and mismatch-delay work is cleaned up when navigating away from the page.
 

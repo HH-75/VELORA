@@ -22,6 +22,10 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function hasUniqueIds(records) {
+  return new Set(records.map((record) => record.id)).size === records.length;
+}
+
 function isOptionalSampleFlag(value) {
   return value === undefined || typeof value === "boolean";
 }
@@ -34,6 +38,7 @@ function isValidTask(value) {
   return isRecord(value) && isNonEmptyString(value.id) && isNonEmptyString(value.title) &&
     isOptionalDate(value.dueDate) &&
     (value.time === undefined || value.time === null || (typeof value.time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.time))) &&
+    (value.priority === undefined || value.priority === null || ["low", "normal", "high"].includes(value.priority)) &&
     (value.recurrence === undefined || ["none", "daily", "weekly", "monthly"].includes(value.recurrence)) &&
     (value.groupId === undefined || value.groupId === null || isNonEmptyString(value.groupId)) &&
     (value.occurrenceId === undefined || isNonEmptyString(value.occurrenceId)) && isOptionalSampleFlag(value.isSample);
@@ -134,13 +139,13 @@ function isValidSettings(value, version = 2) {
 function isValidState(value, version = 2) {
   if (!isRecord(value)) return false;
   const notesAreValid = version === 1
-    ? value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote))
-    : Array.isArray(value.notes) && value.notes.every(isValidNote);
+    ? value.notes === undefined || (Array.isArray(value.notes) && value.notes.every(isValidNote) && hasUniqueIds(value.notes))
+    : Array.isArray(value.notes) && value.notes.every(isValidNote) && hasUniqueIds(value.notes);
   const foldersAreValid = value.noteFolders === undefined
     ? !Array.isArray(value.notes) || value.notes.every((note) => isRecord(note) && !note.folderId)
     : Array.isArray(value.noteFolders) &&
       value.noteFolders.every(isValidNoteFolder) &&
-      new Set(value.noteFolders.map((folder) => folder.id)).size === value.noteFolders.length &&
+      hasUniqueIds(value.noteFolders) &&
       new Set(value.noteFolders.map((folder) => folder.name.trim().toLocaleLowerCase("nl"))).size === value.noteFolders.length &&
       (!Array.isArray(value.notes) || value.notes.every((note) => isRecord(note) &&
         (!note.folderId || value.noteFolders.some((folder) => folder.id === note.folderId))));
@@ -148,20 +153,20 @@ function isValidState(value, version = 2) {
     ? value.tasks.every((task) => isRecord(task) && !task.groupId)
     : Array.isArray(value.taskGroups) &&
       value.taskGroups.every(isValidTaskGroup) &&
-      new Set(value.taskGroups.map((group) => group.id)).size === value.taskGroups.length &&
+      hasUniqueIds(value.taskGroups) &&
       new Set(value.taskGroups.map((group) => group.name.trim().toLocaleLowerCase("nl"))).size === value.taskGroups.length &&
       value.tasks.every((task) => isRecord(task) && (!task.groupId || value.taskGroups.some((group) => group.id === task.groupId))));
   const transactionsAreValid = Array.isArray(value.transactions) && value.transactions.every(
     version === 1 ? isValidLegacyTransaction : isValidTransaction
-  );
+  ) && hasUniqueIds(value.transactions);
   return value.schemaVersion === version && typeof value.sampleDataLoaded === "boolean" &&
-    Array.isArray(value.tasks) && value.tasks.every(isValidTask) &&
+    Array.isArray(value.tasks) && value.tasks.every(isValidTask) && hasUniqueIds(value.tasks) &&
     groupsAreValid &&
-    Array.isArray(value.taskEvents) && value.taskEvents.every(isValidTaskEvent) &&
-    Array.isArray(value.appointments) && value.appointments.every(isValidAppointment) &&
+    Array.isArray(value.taskEvents) && value.taskEvents.every(isValidTaskEvent) && hasUniqueIds(value.taskEvents) &&
+    Array.isArray(value.appointments) && value.appointments.every(isValidAppointment) && hasUniqueIds(value.appointments) &&
     transactionsAreValid &&
-    Array.isArray(value.budgets) && value.budgets.every(isValidBudget) &&
-    Array.isArray(value.goals) && value.goals.every(isValidGoal) &&
+    Array.isArray(value.budgets) && value.budgets.every(isValidBudget) && hasUniqueIds(value.budgets) &&
+    Array.isArray(value.goals) && value.goals.every(isValidGoal) && hasUniqueIds(value.goals) &&
     notesAreValid && foldersAreValid &&
     isValidSettings(value.settings, version);
 }

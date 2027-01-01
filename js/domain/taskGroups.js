@@ -19,6 +19,15 @@ export function getTaskGroups(state) {
     : [...groups];
 }
 
+export function getInitialTaskGroupId(state) {
+  const groups = getTaskGroups(state);
+  const tasks = state.tasks ?? [];
+  if (tasks.some((task) => !task.groupId)) return UNGROUPED_TASK_GROUP.id;
+  return groups.find((group) => tasks.some((task) => task.groupId === group.id))?.id ??
+    groups[0]?.id ??
+    UNGROUPED_TASK_GROUP.id;
+}
+
 function normalizeName(input, groups, excludedId = null) {
   const name = String(input ?? "").trim();
   if (!name) throw new Error("Geef de taakgroep een naam.");

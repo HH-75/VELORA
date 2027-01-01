@@ -4,6 +4,7 @@ import {
   DEFAULT_TASK_GROUPS,
   createTaskGroup,
   deleteTaskGroup,
+  getInitialTaskGroupId,
   getTaskGroups,
   updateTaskGroup
 } from "../js/domain/taskGroups.js";
@@ -15,6 +16,26 @@ test("default groups are available without being written into existing state", (
     "default-gym", "default-study", "default-work", "default-private", "default-finances", "ungrouped"
   ]);
   assert.equal(state.taskGroups, undefined);
+});
+
+test("initial task group prefers ungrouped tasks then the first populated group", () => {
+  const state = {
+    taskGroups: [
+      { id: "empty", name: "Leeg" },
+      { id: "populated", name: "Werk" }
+    ],
+    tasks: [
+      { id: "grouped-task", groupId: "populated", title: "Werktaak" },
+      { id: "ungrouped-task", title: "Losse taak" }
+    ]
+  };
+  assert.equal(getInitialTaskGroupId(state), "ungrouped");
+
+  state.tasks = [state.tasks[0]];
+  assert.equal(getInitialTaskGroupId(state), "populated");
+
+  state.tasks = [];
+  assert.equal(getInitialTaskGroupId(state), "empty");
 });
 
 test("task groups can be created and renamed with normalized unique names", () => {

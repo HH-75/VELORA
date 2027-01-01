@@ -189,14 +189,7 @@ export function renderGoals(initialState, saveState) {
     state = next;
   };
 
-  const render = () => {
-    const toolbar = makeSearchToolbar((value) => {
-      query = value;
-      render();
-    });
-    toolbar.classList.add("goals-header-toolbar");
-    header?.querySelector(".goals-header-toolbar")?.remove();
-    header?.append(toolbar);
+  function render() {
     view.replaceChildren();
 
     const allGoals = state.goals ?? [];
@@ -280,8 +273,14 @@ export function renderGoals(initialState, saveState) {
     view.append(summary);
     if (noticeMessage) view.append(noticeMessage);
     view.append(filterBar, layout);
-  };
+  }
 
+  const toolbar = makeSearchToolbar((value) => {
+    query = value;
+    render();
+  });
+  toolbar.classList.add("goals-header-toolbar");
+  header?.append(toolbar);
   content.replaceChildren(view);
   render();
 }

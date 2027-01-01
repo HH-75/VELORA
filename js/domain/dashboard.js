@@ -48,7 +48,7 @@ export function getDashboardData(state, now = new Date()) {
       (first.time ?? "99:99").localeCompare(second.time ?? "99:99") ||
       ({ high: 0, normal: 1, low: 2 }[first.priority] ?? 1) - ({ high: 0, normal: 1, low: 2 }[second.priority] ?? 1)
     );
-  const todayEvents = getCalendarEvents(state, today, today).get(today) ?? [];
+  const todayEvents = getDashboardEventsForDate(state, today);
   const completedTasks = todayOccurrences.filter((item) => item.completed).length;
   const taskCount = todayOccurrences.length;
   const finance = getMonthlyFinance(transactions, state.budgets, month);
@@ -80,6 +80,10 @@ export function getDashboardData(state, now = new Date()) {
     week,
     hasSampleData: [...state.tasks, ...appointments, ...transactions, ...state.budgets, ...goals, ...notes].some((item) => item.isSample)
   };
+}
+
+export function getDashboardEventsForDate(state, date) {
+  return getCalendarEvents(state, date, date).get(date) ?? [];
 }
 
 export function searchDashboardItems(state, query) {

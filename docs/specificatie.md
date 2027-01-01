@@ -6,7 +6,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.5
+- **Version:** 5.6
 - **Status:** Approved target scope; all seven pages are implemented, with release checks remaining
 
 ---
@@ -113,13 +113,13 @@ Persist completed-session counts, attempts, false starts, successful reactions, 
 
 #### Daily Puzzle
 
-Select one puzzle deterministically from the bundled, tested puzzle collection using the user's local `YYYY-MM-DD` calendar date. A refresh on the same local date must retain the same puzzle and the player's progress. The collection includes getallenreeksen, patronen, and reasoning puzzles, each with explicit accepted answers, a solution, and at most two progressive hints.
+Select one puzzle deterministically from the bundled, tested collection of 27 puzzles using the user's local `YYYY-MM-DD` calendar date. The finite collection cycles after 27 days; do not imply unlimited unique puzzles. A refresh on the same local date must retain the same puzzle and the player's progress. The collection includes getallenreeksen, patronen, and reasoning puzzles, each with explicit accepted answers, a solution, and at most two progressive hints. Existing progress and completion history created with the earlier nine-puzzle rotation remains valid and keeps its original puzzle.
 
 Accept an answer through a labelled form and clearly report whether it is correct. A correct solve or an explicit give-up with the solution shown completes that day's challenge once. Record whether it was solved correctly separately, so completed days and correct answers are not conflated. The current streak counts consecutive completed local dates ending today, or yesterday when today's puzzle is not yet complete; longest streak is derived from the full completion history.
 
-Persist daily progress and completed-date history in the dedicated `lifytrack.dailyPuzzle.v1` key. Store the local date, deterministic puzzle ID, attempts, hints used, completion status, and whether each completed day was solved. A duplicate completion for a date must not increment statistics. Show completed puzzles, correct solves, current streak, and longest streak from saved records.
+Persist daily progress and completed-date history in the dedicated `lifytrack.dailyPuzzle.v1` key. Store the local date, deterministic puzzle ID, attempts, hints used, completion status, and whether each completed day was solved. Do not mark a failed write as saved: retain the last successfully saved records, report the failure, and offer a retry for pending progress. If the page is refreshed before a successful retry, restore only the last saved progress. A duplicate completion for a date must not increment statistics. Show completed puzzles, correct solves, current streak, and longest streak from saved records.
 
-All three game keys remain separate from the existing productivity keys and from one another. Validate stored records before use; if JSON, structure, storage reads, or writes fail, report the error and preserve existing records. The explicit Settings clear-data action removes all three game keys. Productivity imports/exports do not include game records.
+All three game keys remain separate from the existing productivity keys and from one another. Validate stored records before use; if JSON, structure, storage reads, or writes fail, report the error and preserve existing records. The explicit Settings clear-data action removes all three game keys. New Settings exports use a versioned LifyTrack backup containing validated productivity state and all three game records. Imports of older productivity-only backups remain supported and leave the current game records untouched.
 
 ### 4.7 Settings
 
@@ -129,7 +129,7 @@ Settings persist locally and provide only application preferences and data contr
 - Time display: 24-hour or 12-hour.
 - Planning week start: Monday or Sunday. This preference affects Tasks & Planning views, not the Dashboard mini-calendar or the Monday–Sunday productivity calculation.
 - Comfortable or compact content density while preserving the dark navy and purple visual identity.
-- Export and validated import of a LifyTrack JSON data file.
+- Export and validated import of a versioned complete LifyTrack JSON backup, including all three Mini Games records; continue accepting older productivity-only backups without changing existing game records.
 - Clear local LifyTrack data, including Mini Games records, after explicit confirmation.
 
 Settings remain Dutch-only. There are no accounts, sync controls, remote services, or language selector.
@@ -158,7 +158,7 @@ Migration and import must validate record shapes, dates, amounts, supported enum
 
 Use localStorage only and retain the current centralized persistence boundary for application data. Mini Games uses its separate validated record key described above. Save a successfully validated complete application state; report unavailable storage and quota/write errors in Dutch. Do not persist dashboard totals, productivity percentages, budget remaining amounts, or other values that can be derived from source records.
 
-Export and import contain the shared productivity application state, not the separate Mini Games record key. Import validates the complete file before offering a confirmed replacement; it must never merge or overwrite current data silently. Clearing data requires confirmation, removes both productivity data and Mini Games records, and leaves the application in a valid empty state without re-seeding samples on the next launch.
+New export files use a versioned envelope with the shared productivity application state and validated records from all three separate Mini Games keys. Import validates the entire file, including every game record, before offering a confirmed replacement; invalid files must not write any current key. Older productivity-only state files remain importable and replace only productivity state, leaving current Mini Games records unchanged. Clearing data requires confirmation, removes both productivity data and Mini Games records, and leaves the application in a valid empty state without re-seeding samples on the next launch.
 
 ## 6. Validation, errors, and safe rendering
 
@@ -180,6 +180,7 @@ Continue using semantic HTML, CSS, and vanilla JavaScript ES modules. Do not int
 - `js/domain/memoryGame.js` owns the independently testable memory-game rules.
 - `js/reactionChallengeStorage.js` and `js/dailyPuzzleStorage.js` own their separate validated game records.
 - `js/domain/reactionChallenge.js` and `js/domain/dailyPuzzle.js` own independently testable rules and statistics.
+- `js/backup.js` owns the versioned complete backup envelope, legacy productivity-only import compatibility, and validated game-record replacement.
 - `js/data/` owns first-launch sample data.
 
 Productivity pages use the shared application state and save callback; Mini Games receives its dedicated storage adapter. Page renderers do not otherwise own persistence. Keep modules small enough for a student to explain. Extract shared rendering or state helpers only when needed by multiple sections.
@@ -202,12 +203,13 @@ Maintain automated coverage for at least these independent rules:
 - Memory Game creates six shuffled pairs, blocks invalid flips, resolves matches/mismatches, and validates/persists personal-best records separately from application data.
 - Reaction Challenge uses a random signal delay, counts false starts as attempts, accepts one result per attempt, calculates session statistics, and persists only completed sessions.
 - Daily Puzzle selection is stable for a user's local date, accepted answers/hints/solutions are validated, completions are unique by date, and consecutive/longest streaks derive from saved history.
+- Daily Puzzle exercises every puzzle in the finite 27-day rotation; failed writes keep the last saved state and a retry can persist pending progress.
 - Local date/time conversion, planning week preference, and date boundaries remain correct around month/year transitions and daylight-saving changes.
 
 ### 8.3 Compatibility, accessibility, and release checks
 
 - Migration tests preserve every existing v1 record and event, preserve sample deletion state, and leave the old value intact on migration failure.
-- Import/export tests cover valid data, malformed data, unsupported schema versions, and non-destructive failure.
+- Import/export tests cover complete versioned backups, validation of each game record, older productivity-only backup compatibility, unsupported versions, and non-destructive failure.
 - Test keyboard-only navigation, focus visibility, form labels/errors, announcements, and confirmation flows.
 - Test safe rendering with text resembling HTML or JavaScript; it must display literally and never execute.
 - Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`.

@@ -6,6 +6,7 @@ import { renderFinances } from "./pages/finances.js";
 import { renderGoals } from "./pages/goals.js";
 import { renderSettings } from "./pages/settings.js";
 import { renderMiniGames } from "./pages/miniGames.js";
+import { applyLifyTrackImport } from "./backup.js";
 
 export const routes = {
   dashboard: {
@@ -100,7 +101,7 @@ function renderCurrentRoute(state, persistState, options, gameStorage, shouldFoc
   return typeof cleanup === "function" ? cleanup : () => {};
 }
 
-export function initializeRouter({ state, saveState, parseImport, clearData, gameStorage }) {
+export function initializeRouter({ state, saveState, parseImport, createBackup, clearData, gameStorage }) {
   let currentState = state;
   let cleanupCurrentPage = () => {};
   const persistState = (nextState) => {
@@ -112,7 +113,19 @@ export function initializeRouter({ state, saveState, parseImport, clearData, gam
     currentState = result.state;
     return result;
   };
-  const settingsOptions = { parseImport, clearData: clearCurrentData };
+  const settingsOptions = {
+    parseImport,
+    clearData: clearCurrentData,
+    createBackup: () => createBackup(currentState),
+    saveImport(imported) {
+      const nextState = applyLifyTrackImport(imported, {
+        saveProductivity: persistState,
+        gameStorage
+      });
+      currentState = nextState;
+      return nextState;
+    }
+  };
   const renderCurrent = (shouldFocus = false) => {
     cleanupCurrentPage();
     cleanupCurrentPage = renderCurrentRoute(

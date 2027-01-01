@@ -13,10 +13,10 @@ The approved scope is defined in [docs/specificatie.md](docs/specificatie.md), a
 - **Notes:** Create, edit, delete, pin, search, and organize notes in folders. Browse as a list or grid; format text, headings and lists, add safe links, and manage checklists. Existing notes remain compatible and folder deletion preserves their notes.
 - **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
 - **Goals:** Create and manage goals with category filters, search, deadlines, status, and progress tracking. Euro-denominated goals also support confirmed deposits and withdrawals with validated integer-cent transaction history; withdrawing below target returns a completed goal to in-progress.
-- **Mini Games:** Browse and play Brain Break – Memory Game, five-attempt Reaction Challenge, and a deterministic local-date Daily Puzzle. Each game has isolated validated localStorage records; daily progress and streaks persist across reloads.
-- **Settings:** Save date and time formats, planning week start, and display density. Export a productivity-data backup, validate and confirm imports, and clear productivity data plus Mini Games records with confirmation and clear feedback.
+- **Mini Games:** Browse and play Brain Break – Memory Game, five-attempt Reaction Challenge, and a deterministic local-date Daily Puzzle. Each game has isolated validated localStorage records; daily progress and streaks persist across reloads. The finite 27-puzzle bank cycles deterministically, and the previous nine-puzzle progress format remains compatible.
+- **Settings:** Save date and time formats, planning week start, and display density. Export a versioned backup containing productivity data and all Mini Games records, validate and confirm imports, and clear local data with confirmation and clear feedback. Older productivity-only backups remain importable without replacing game records.
 
-The app exposes seven hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, Mini Games, and Settings. All seven pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records appear in Dashboard and Tasks & Planning schedules and can be managed from Tasks & Planning. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. Mini Games scores use `lifytrack.memoryGame.v1`, `lifytrack.reactionChallenge.v1`, and `lifytrack.dailyPuzzle.v1`, separate from productivity data and excluded from its backups. The explicit Settings clear-data action removes all three game keys. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
+The app exposes seven hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, Mini Games, and Settings. All seven pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records appear in Dashboard and Tasks & Planning schedules and can be managed from Tasks & Planning. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. Mini Games scores use `lifytrack.memoryGame.v1`, `lifytrack.reactionChallenge.v1`, and `lifytrack.dailyPuzzle.v1`, separate from productivity state. Versioned backups include the three game records without changing their storage keys; legacy productivity-only backups preserve current game records on import. The explicit Settings clear-data action removes all three game keys. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
 
 ## Approved expansion target
 
@@ -28,7 +28,7 @@ Task completion and reopening are recorded as separate events. Reopening does no
 
 Brain Break offers a short memory game with validated matching rules and a personal best that persists independently from application records.
 
-Reaction Challenge records five-attempt sessions and rejects false starts from its reaction-time results. Daily Puzzle keeps the same challenge and saved progress for a user's local date, with completion streaks derived from the completed-day history.
+Reaction Challenge records five-attempt sessions and rejects false starts from its reaction-time results. Daily Puzzle keeps the same challenge and saved progress for a user's local date, with completion streaks derived from the completed-day history. Puzzle writes are not counted as saved until storage succeeds, with a retry action after write failures.
 
 ## Setup and checks
 
@@ -92,7 +92,8 @@ LifyTrack/
 │       ├── 0010-lifytrack-rebrand.md
 │       ├── 0011-appointment-management-and-sample-cleanup.md
 │       ├── 0012-mini-games-memory-game.md
-│       └── 0013-reaction-challenge-and-daily-puzzle.md
+│       ├── 0013-reaction-challenge-and-daily-puzzle.md
+│       └── 0014-versioned-complete-backups.md
 ├── images/
 │   ├── LifyTrack-logo.png
 │   ├── LifyTrack-app-icon.png
@@ -106,6 +107,7 @@ LifyTrack/
 │   ├── memoryGameStorage.js
 │   ├── reactionChallengeStorage.js
 │   ├── dailyPuzzleStorage.js
+│   ├── backup.js
 │   ├── ui.js
 │   ├── data/
 │   │   └── sampleData.js
@@ -136,6 +138,7 @@ LifyTrack/
 │       ├── settings.js
 │       └── tasks.js
 └── tests/
+    ├── backup.test.js
     ├── appointments.test.js
     ├── calendar.test.js
     ├── calculations.test.js

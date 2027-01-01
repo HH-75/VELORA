@@ -2,6 +2,7 @@ import {
   createDailyProgress,
   ensureDailyProgress,
   getDailyPuzzle,
+  getDailyPuzzleById,
   getDailyPuzzleStatistics,
   getLocalDateKey,
   recordDailyCompletion,
@@ -9,6 +10,7 @@ import {
   submitDailyAnswer,
   useDailyHint
 } from "../domain/dailyPuzzle.js";
+import { createDailyPuzzleProgressWriter } from "../dailyPuzzleStorage.js";
 
 function element(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -25,20 +27,20 @@ function metric(label, value) {
 
 export function renderDailyPuzzle(container, storage) {
   let records = null;
+  let writer = null;
   let recordsMessage = "";
-  let storageAvailable = true;
   try {
     records = storage.load();
+    writer = createDailyPuzzleProgressWriter(storage, records);
   } catch (error) {
-    storageAvailable = false;
     recordsMessage = error instanceof Error ? error.message : "Je puzzelvoortgang is niet beschikbaar.";
   }
 
   let dateKey = getLocalDateKey();
-  let puzzle = getDailyPuzzle(dateKey);
   let progress = records
     ? ensureDailyProgress(records, dateKey).today
     : createDailyProgress(dateKey);
+  let puzzle = getDailyPuzzleById(progress.puzzleId) ?? getDailyPuzzle(dateKey);
   let feedbackText = "";
   let midnightTimeoutId = null;
 
@@ -102,23 +104,26 @@ export function renderDailyPuzzle(container, storage) {
     metric("Langste reeks", longestValue),
     metric("Correct opgelost", correctValue)
   );
-  const notice = element("p", "mini-game-storage-notice");
+  const notice = element("div", "mini-game-storage-notice");
   notice.setAttribute("role", "alert");
   notice.hidden = true;
+  const noticeText = element("span");
+  const retryButton = element("button", "mini-game-secondary-button", "Opnieuw proberen");
+  retryButton.type = "button";
+  retryButton.hidden = true;
+  notice.append(noticeText, retryButton);
 
   panel.append(heading, category, prompt, metrics, answerForm, actions, hintList, feedback, solution, stats, notice);
   container.replaceChildren(panel);
 
   const persist = (nextRecords) => {
-    if (!storageAvailable || !records) return;
-    try {
-      storage.save(nextRecords);
-      records = nextRecords;
-      recordsMessage = "";
-    } catch (error) {
-      records = nextRecords;
-      recordsMessage = error instanceof Error ? error.message : "Je puzzelvoortgang kon niet worden opgeslagen.";
-    }
+    if (!writer) return false;
+    const result = writer.save(nextRecords);
+    records = writer.records;
+    recordsMessage = result.error
+      ? `${result.error.message} De wijziging is niet opgeslagen; vernieuwen herstelt de laatst opgeslagen voortgang.`
+      : "";
+    return result.saved;
   };
 
   const persistProgress = (completed = false) => {
@@ -136,11 +141,12 @@ export function renderDailyPuzzle(container, storage) {
     prompt.textContent = puzzle.prompt;
     attemptsValue.textContent = String(progress.attempts);
     hintsValue.textContent = String(Math.max(0, puzzle.hints.length - progress.hintsUsed));
-    answerInput.disabled = progress.status !== "playing";
-    submitButton.disabled = progress.status !== "playing";
-    hintButton.disabled = progress.status !== "playing" || progress.hintsUsed >= puzzle.hints.length;
+    answerInput.disabled = !writer || progress.status !== "playing";
+    submitButton.disabled = !writer || progress.status !== "playing";
+    hintButton.disabled = !writer || progress.status !== "playing" || progress.hintsUsed >= puzzle.hints.length;
     hintButton.hidden = progress.status !== "playing";
     giveUpButton.hidden = progress.status !== "playing";
+    giveUpButton.disabled = !writer || progress.status !== "playing";
     answerForm.hidden = progress.status !== "playing";
     hintList.replaceChildren(...puzzle.hints.slice(0, progress.hintsUsed).map((hint, index) => {
       const item = element("li", "", `Hint ${index + 1}: ${hint}`);
@@ -164,7 +170,8 @@ export function renderDailyPuzzle(container, storage) {
     streakValue.textContent = dailyStats ? `${dailyStats.currentStreak} dagen` : "—";
     longestValue.textContent = dailyStats ? `${dailyStats.longestStreak} dagen` : "—";
     correctValue.textContent = dailyStats ? String(dailyStats.correctAnswers) : "—";
-    notice.textContent = recordsMessage;
+    noticeText.textContent = recordsMessage;
+    retryButton.hidden = !writer?.hasPendingSave;
     notice.hidden = !recordsMessage;
   };
 
@@ -172,14 +179,15 @@ export function renderDailyPuzzle(container, storage) {
     const nextDateKey = getLocalDateKey();
     if (nextDateKey !== dateKey) {
       dateKey = nextDateKey;
-      puzzle = getDailyPuzzle(dateKey);
       feedbackText = "";
       if (records) {
         const nextRecords = ensureDailyProgress(records, dateKey);
         progress = nextRecords.today;
+        puzzle = getDailyPuzzleById(progress.puzzleId) ?? getDailyPuzzle(dateKey);
         if (nextRecords !== records) persist(nextRecords);
       } else {
         progress = createDailyProgress(dateKey);
+        puzzle = getDailyPuzzleById(progress.puzzleId) ?? getDailyPuzzle(dateKey);
       }
       answerInput.value = "";
       updateView();
@@ -237,6 +245,23 @@ export function renderDailyPuzzle(container, storage) {
     persistProgress(true);
     updateView();
     solution.focus();
+  });
+
+  retryButton.addEventListener("click", () => {
+    if (!writer) return;
+    const result = writer.retry();
+    records = writer.records;
+    if (result.saved) {
+      const nextRecords = ensureDailyProgress(records, dateKey);
+      progress = nextRecords.today;
+      puzzle = getDailyPuzzleById(progress.puzzleId) ?? getDailyPuzzle(dateKey);
+      feedbackText = "Je puzzelvoortgang is opgeslagen.";
+      recordsMessage = "";
+      if (nextRecords !== records) persist(nextRecords);
+    } else {
+      recordsMessage = `${result.error.message} De wijziging is niet opgeslagen; vernieuwen herstelt de laatst opgeslagen voortgang.`;
+    }
+    updateView();
   });
 
   if (records) {
