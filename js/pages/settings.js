@@ -39,7 +39,7 @@ function downloadData(state) {
   const url = URL.createObjectURL(data);
   const link = createElement("a");
   link.href = url;
-  link.download = "velora-gegevens-" + new Date().toISOString().slice(0, 10) + ".json";
+  link.download = "lifytrack-gegevens-" + new Date().toISOString().slice(0, 10) + ".json";
   link.hidden = true;
   document.body.append(link);
   link.click();
@@ -121,7 +121,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     const importInput = createElement("input", "settings-file-input");
     importInput.type = "file";
     importInput.accept = "application/json,.json";
-    importInput.setAttribute("aria-label", "Kies een Velora JSON-bestand om te importeren");
+    importInput.setAttribute("aria-label", "Kies een LifyTrack JSON-bestand om te importeren");
     importInput.addEventListener("change", async () => {
       const file = importInput.files?.[0];
       if (!file) return;
@@ -130,7 +130,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
         const imported = parseImport(await file.text());
         const confirmed = await requestConfirmation({
           title: "Bestaande gegevens vervangen?",
-          message: "Import vervangt alle huidige Velora-gegevens. Exporteer eerst een reservekopie als je deze wilt bewaren.",
+          message: "Import vervangt alle huidige LifyTrack-gegevens. Exporteer eerst een reservekopie als je deze wilt bewaren.",
           confirmLabel: "Gegevens vervangen"
         });
         if (!confirmed) return;
@@ -150,7 +150,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     clearButton.addEventListener("click", async () => {
       const confirmed = await requestConfirmation({
         title: "Alle lokale gegevens wissen?",
-        message: "Dit verwijdert taken, notities, financiële gegevens, doelen en instellingen uit Velora in deze browser. Deze actie kan niet ongedaan worden gemaakt.",
+        message: "Dit verwijdert taken, notities, financiële gegevens, doelen en instellingen uit LifyTrack in deze browser. Deze actie kan niet ongedaan worden gemaakt.",
         confirmLabel: "Alles wissen"
       });
       if (!confirmed) return;
@@ -160,7 +160,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
         document.documentElement.dataset.density = result.state.settings.density;
         render(
           result.state,
-          result.cleanupError?.message || "Alle lokale Velora-gegevens zijn gewist.",
+          result.cleanupError?.message || "Alle lokale LifyTrack-gegevens zijn gewist.",
           Boolean(result.cleanupError)
         );
       } catch (error) {

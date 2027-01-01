@@ -1,4 +1,4 @@
-# Velora Development Worklog
+# LifyTrack Development Worklog
 
 ## 2026-12-26 — Shared application foundation
 
@@ -109,3 +109,13 @@
 - **Verification:** All 80 automated tests passed, including a modal button-wiring regression test. JavaScript syntax checks passed and `git diff --check` passed. Browser checks covered new-goal cancel, new-goal save, edit modal cancel, validation-capable form behavior, persistence-visible refresh behavior, and responsive widths 1672, 1024, 768, 375, and 320px with no horizontal overflow. Temporary QA data was deleted after testing.
 - **Root cause:** The previous modal delegated lifecycle behavior through callbacks that only called `dialog.close()` for Cancel and refreshed the page without an explicit close/remove lifecycle for Save. The form controls did not have a single modal-owned close path, making the interaction unreliable and leaving stale dialog nodes behind.
 - **Limitations:** Chrome, Firefox, and real-phone manual checks remain outstanding. No commit or push was made.
+
+## 2027-01-01 — LifyTrack rebrand
+
+- **Time:** 13:59:59 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, and the integrated browser/image viewer.
+- **Main task:** Rebrand the existing productivity application to LifyTrack using the owner-supplied logo, while preserving routes, behavior, architecture, and user data.
+- **Work completed:** Copied the supplied 2172 × 724 transparent logo byte-for-byte to `images/LifyTrack-logo.png` and made a 512 × 512 square icon by cropping its calendar/check mark. Added a light logo plate for contrast on the existing dark sidebar. Updated active browser metadata, shared branding, user-facing application/storage/settings messages, export filename, sample-note title, and the profile fallback initial. Updated AGENTS, README, specification, roadmap, development-skill description, and added ADR 0010. Goals is now recorded as implemented. Kept historical screenshots and old logo files, dated ADRs/worklog entries, hash routes, and both existing localStorage keys unchanged.
+- **Verification:** All 81 automated tests passed; syntax checks passed for all 35 JavaScript files under `js/` and `tests/`; `git diff --check` passed. The supplied logo copy matched the source SHA-256 and loaded at its natural 2172 × 724 aspect ratio; the 512 × 512 app icon returned HTTP 200. In a fresh isolated localhost preview, checked branding at 1672 × 941, 375 × 812, and 320 × 780. The mobile menu remained visible, the logo loaded, Settings showed the LifyTrack subtitle, and no horizontal overflow appeared. No existing browser profile or user data was accessed, reset, migrated, or overwritten.
+- **Issues and solutions:** The Python launcher was unavailable, so the preview used a temporary built-in Node.js static server without installing dependencies. The supplied logo's dark wordmark lacked contrast on the dark sidebar; the unchanged image is now placed on a subtle light rounded plate.
+- **Limitations:** Cross-browser checks in Chrome and Firefox and a real-phone check remain outstanding. No commit or push was made.

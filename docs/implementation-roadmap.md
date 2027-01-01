@@ -1,10 +1,10 @@
-# Velora Implementation Roadmap
+# LifyTrack Implementation Roadmap
 
-This roadmap implements the approved six-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), and [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md) while preserving the current vanilla JavaScript architecture and local data. Complete phases in order and keep the README implementation status factual.
+This roadmap records implementation of the approved six-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), and [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md) while preserving the current vanilla JavaScript architecture and local data.
 
 ## Existing foundations to preserve
 
-- Five implemented destinations with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings.
+- Six implemented destinations with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, Goals, and Settings.
 - Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
 - Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
 - Shared calendar-event derivation and Dashboard/Tasks planning: `js/domain/calendar.js`, `js/domain/appointments.js`.
@@ -12,7 +12,7 @@ This roadmap implements the approved six-destination target in [specificatie.md]
 - Existing appointment, budget, goal, preference, and sample-data records: `js/storage.js`, `js/data/sampleData.js`.
 - Node's built-in test suite and existing no-build setup.
 
-Goals remains a placeholder. Budgets are implemented inside Finances; their records remain in the existing `budgets` collection. Calendar and Statistics are not standalone destinations; retain shared scheduling and calculations in the relevant sections. Inspect legacy logic against the version 5 rules before exposing it.
+Budgets are implemented inside Finances; their records remain in the existing `budgets` collection. Calendar and Statistics are not standalone destinations; retain shared scheduling and calculations in the relevant sections.
 
 ## Dependencies between sections
 
@@ -90,7 +90,7 @@ Goals remains a placeholder. Budgets are implemented inside Finances; their reco
 
 ## Phase 5 — Goals and integrated summaries
 
-**Status:** Goals remains unfinished and is the next page to be developed only after approval.
+**Status:** Complete. Goals provides create, edit, delete, category filters, search, progress tracking, deadlines, status, and responsive forms. Integrated summaries use the shared source data.
 
 **Grouped work:** Add goal CRUD with explicit user-updated values, optional unit/date, zero-target handling, and capped progress. Keep useful derived information in the relevant sections: weekly task productivity and scheduled activity in Dashboard/Tasks & Planning, finance and budget summaries in Finances, and current goal progress in Goals. Integrate source data into Dashboard with useful links and honest empty states; do not add a standalone Statistics page.
 

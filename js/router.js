@@ -34,7 +34,7 @@ export const routes = {
   },
   settings: {
     title: "Instellingen",
-    subtitle: "Pas Velora aan en beheer je lokale gegevens.",
+    subtitle: "Pas LifyTrack aan en beheer je lokale gegevens.",
     symbol: "⚙"
   }
 };

@@ -65,13 +65,21 @@ test("task editing links can preserve the selected task through a route query", 
   assert.equal(getRouteKey("#/tasks?edit=task-123"), "tasks");
 });
 
-test("the selected brand logo and square app icon are wired without distorting the logo", async () => {
+test("the LifyTrack brand assets and metadata are wired without distorting the logo", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../css/styles.css", import.meta.url), "utf8");
-  assert.match(html, /href="images\/Velora-app-icon\.png"/);
-  assert.match(html, /src="images\/Velora-logo\.png" alt="Velora" width="2172" height="724"/);
+  assert.match(html, /<title>LifyTrack — Take control\. Track your life\.<\/title>/);
+  assert.match(html, /name="description" content="LifyTrack — Take control\. Track your life\./);
+  assert.match(html, /sizes="512x512" href="images\/LifyTrack-app-icon\.png"/);
+  assert.match(html, /href="images\/LifyTrack-app-icon\.png"/);
+  assert.match(html, /src="images\/LifyTrack-logo\.png" alt="LifyTrack" width="2172" height="724"/);
+  assert.match(html, /Take control\. Track your life\./);
+  const icon = await readFile(new URL("../images/LifyTrack-app-icon.png", import.meta.url));
+  assert.equal(icon.readUInt32BE(16), 512);
+  assert.equal(icon.readUInt32BE(20), 512);
   assert.match(css, /\.logo\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s);
   assert.match(css, /\.brand\s*\{[^}]*width:\s*min\(100%,\s*190px\)/s);
+  assert.match(css, /\.brand\s*\{[^}]*background:\s*#f1edfc/s);
   assert.match(css, /\.brand\s*\{\s*width:\s*min\(190px,\s*55vw\)/s);
   assert.doesNotMatch(html, /brand-mark|brand-name/);
 });

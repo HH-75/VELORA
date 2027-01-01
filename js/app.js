@@ -24,7 +24,7 @@ try {
   if (content) {
     const message = error instanceof Error
       ? error.message
-      : "Velora kan de lokale gegevens niet laden. Controleer de browseropslag en laad de pagina opnieuw.";
+      : "LifyTrack kan de lokale gegevens niet laden. Controleer de browseropslag en laad de pagina opnieuw.";
     renderErrorState(content, message);
   }
 }

@@ -17,7 +17,7 @@ export function createErrorState(message, className = "") {
   return state;
 }
 
-export function renderLoadingState(content, message = "Velora wordt geladen.") {
+export function renderLoadingState(content, message = "LifyTrack wordt geladen.") {
   content.setAttribute("aria-busy", "true");
   const state = createElement("p", "state-message state-loading", message);
   state.setAttribute("role", "status");

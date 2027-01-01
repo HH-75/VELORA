@@ -1,11 +1,11 @@
 ---
 name: velora-development
-description: Safely develop, maintain, and test the Velora personal productivity application within its approved scope and architecture.
+description: Safely develop, maintain, and test the LifyTrack personal productivity application within its approved scope and architecture.
 ---
 
-# Velora Development
+# LifyTrack Development
 
-Use this skill when changing Velora application code or its automated tests.
+Use this skill when changing LifyTrack application code or its automated tests.
 
 ## Before changing code
 

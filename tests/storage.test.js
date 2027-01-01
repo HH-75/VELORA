@@ -21,6 +21,11 @@ function fakeStorage(initial = null, legacy = null) {
   };
 }
 
+test("the rebrand preserves both established browser storage keys", () => {
+  assert.equal(LEGACY_STORAGE_KEY, "velora.applicationData.v1");
+  assert.equal(STORAGE_KEY, "velora.applicationData.v2");
+});
+
 test("sample data is initialized once and is not restored after its records are removed", () => {
   const backing = fakeStorage();
   const storage = createStorage(backing);
@@ -298,7 +303,7 @@ test("imports validate v1 and v2 state without writing before explicit replaceme
   assert.equal(backing.read(), currentValue);
   assert.deepEqual(storage.parseImport(JSON.stringify(currentState)), currentState);
   assert.throws(() => storage.parseImport("{broken"), /geldige JSON/);
-  assert.throws(() => storage.parseImport(JSON.stringify({ schemaVersion: 99 })), /geldige Velora-gegevens/);
+  assert.throws(() => storage.parseImport(JSON.stringify({ schemaVersion: 99 })), /geldige LifyTrack-gegevens/);
   assert.equal(backing.read(), currentValue);
 });
 

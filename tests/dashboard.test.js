@@ -188,14 +188,14 @@ test("dashboard savings summary respects units and does not add incomparable goa
 test("dashboard search matches tasks, note bodies, and goals without changing source records", () => {
   const state = {
     tasks: [{ id: "task", title: "Project afronden" }],
-    notes: [{ id: "note", title: "Notitie", body: "Velora ontwerp" }],
+    notes: [{ id: "note", title: "Notitie", body: "LifyTrack ontwerp" }],
     goals: [{ id: "goal", title: "Project presenteren" }]
   };
   assert.deepEqual(searchDashboardItems(state, "project").map(({ kind, id }) => [kind, id]), [
     ["task", "task"],
     ["goal", "goal"]
   ]);
-  assert.deepEqual(searchDashboardItems(state, "VELORA").map(({ kind, id }) => [kind, id]), [
+  assert.deepEqual(searchDashboardItems(state, "LIFYTRACK").map(({ kind, id }) => [kind, id]), [
     ["note", "note"]
   ]);
   assert.deepEqual(state.tasks, [{ id: "task", title: "Project afronden" }]);

@@ -1,22 +1,23 @@
-# Velora Project Guidance
+# LifyTrack Project Guidance
 
 ## Purpose and source of truth
 
-Velora is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved target requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.1. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+LifyTrack is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.2. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
-The reference screenshots and supplied mountain background are in [images/](images/). Preserve the assets and visual identity. Do not invent features or modify the approved specification without the project owner's approval.
+The supplied LifyTrack logo and app icon, existing reference screenshots, and mountain background are in [images/](images/). Preserve the assets and dark navy/purple visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
 ## Current project structure
 
 ```text
-Velora/ (Git metadata omitted)
+LifyTrack/ (Git metadata omitted)
 ├── .gitignore
 ├── AGENTS.md
 ├── README.md
 ├── index.html
 ├── css/
 │   ├── styles.css
-│   └── tasks.css
+│   ├── tasks.css
+│   └── goals.css
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
@@ -29,14 +30,15 @@ Velora/ (Git metadata omitted)
 │       ├── 0005-reduced-project-scope.md
 │       ├── 0006-expanded-application-scope.md
 │       ├── 0007-seven-page-application-scope.md
-│       └── 0008-combined-finances-and-budgets.md
+│       ├── 0008-combined-finances-and-budgets.md
+│       ├── 0009-notes-folders-and-formatting.md
+│       └── 0010-lifytrack-rebrand.md
 ├── images/
-│   ├── Velora-logo.png
-│   ├── Velora-logo1.png
-│   ├── Velora-app-icon.png
+│   ├── LifyTrack-logo.png
+│   ├── LifyTrack-app-icon.png
 │   ├── background pic/
 │   │   └── Paarse zonsondergang boven besneeuwde bergen.png
-│   └── example picture's/ (six current page references)
+│   └── example picture's/ (six preserved historical page references)
 ├── js/
 │   ├── app.js
 │   ├── router.js
@@ -54,10 +56,12 @@ Velora/ (Git metadata omitted)
 │   │   ├── notes.js
 │   │   ├── settings.js
 │   │   ├── statistics.js
+│   │   ├── taskGroups.js
 │   │   └── tasks.js
 │   └── pages/
 │       ├── dashboard.js
 │       ├── finances.js
+│       ├── goals.js
 │       ├── notes.js
 │       ├── settings.js
 │       └── tasks.js
@@ -67,15 +71,17 @@ Velora/ (Git metadata omitted)
     ├── calculations.test.js
     ├── dashboard.test.js
     ├── finances.test.js
+    ├── goals.test.js
     ├── notes.test.js
     ├── router.test.js
     ├── settings.test.js
     ├── statistics.test.js
     ├── storage.test.js
+    ├── task-groups.test.js
     └── tasks.test.js
 ```
 
-The app exposes six approved hash-based routes. Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings are implemented; Goals remains a placeholder. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
+The app exposes six approved hash-based routes: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, and Settings. All six pages are implemented. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
 
 ## Technology, language, and scope
 
@@ -83,7 +89,7 @@ The app exposes six approved hash-based routes. Dashboard, Tasks & Planning, Not
 - Store application data in browser `localStorage` only. Do not add a backend, accounts, remote database, bank integration, or cloud sync.
 - Keep all interface labels, instructions, validation messages, empty states, and generated user-facing text in Dutch. User-entered content may be in any language.
 - Keep documentation, code, identifiers, filenames, and comments in English.
-- Preserve the dark navy, purple, and magenta design and the existing images.
+- Preserve the LifyTrack brand, supplied logo, dark navy/purple/magenta design, and existing reference imagery.
 - The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Tasks & Planning retains day, week, and month planning. Editable sections use page modules and domain logic for CRUD.
 - Implement the approved six-destination target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
 

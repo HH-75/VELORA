@@ -1,18 +1,19 @@
-# VELORA
+# LIFYTRACK
 ## Project Specification – AI in Programming
 
-- **Project name:** Velora
+- **Project name:** LifyTrack
+- **Tagline:** Take control. Track your life.
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.1
-- **Status:** Approved target scope; implementation is incremental
+- **Version:** 5.2
+- **Status:** Approved target scope; all six pages are implemented, with release checks remaining
 
 ---
 
 ## 1. Purpose and scope
 
-Velora is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
+LifyTrack is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
 
 The approved target has six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
 
@@ -23,8 +24,9 @@ The implementation sequence and phase-specific verification requirements are in 
 ## 2. Language, design, and usability
 
 - Interface labels, instructions, validation messages, empty states, and generated user-facing text are Dutch. User-entered content may use any language.
+- The owner-provided brand tagline, “Take control. Track your life.”, remains in English.
 - Source code, identifiers, filenames, comments, and technical documentation are English.
-- Preserve Velora's dark navy and purple visual identity, including its supplied logo and mountain background. Modernize spacing, typography, hierarchy, cards, and navigation without replacing the visual identity or supplied assets.
+- Preserve LifyTrack's dark navy and purple visual identity, including its supplied logo and the existing mountain background. Modernize spacing, typography, hierarchy, cards, and navigation without replacing the visual identity or supplied assets.
 - Support desktop, tablet, and mobile layouts. Every section and primary action must remain usable by keyboard and touch.
 - Provide visible focus, readable contrast, semantic landmarks and headings, accessible names for controls, and clear announcements for validation and save failures.
 - Default date display is DD/MM/YYYY and time display is 24-hour. Settings may offer the existing supported alternatives: YYYY-MM-DD and 12-hour time. Stored dates remain ISO local-date keys.
@@ -100,8 +102,8 @@ Settings persist locally and provide only application preferences and data contr
 - Time display: 24-hour or 12-hour.
 - Planning week start: Monday or Sunday. This preference affects Tasks & Planning views, not the Dashboard mini-calendar or the Monday–Sunday productivity calculation.
 - Comfortable or compact content density while preserving the dark navy and purple visual identity.
-- Export and validated import of a Velora JSON data file.
-- Clear all local Velora data after explicit confirmation.
+- Export and validated import of a LifyTrack JSON data file.
+- Clear all local LifyTrack data after explicit confirmation.
 
 Settings remain Dutch-only. There are no accounts, sync controls, remote services, or language selector.
 
@@ -129,7 +131,7 @@ Migration and import must validate record shapes, dates, amounts, supported enum
 
 Use localStorage only and retain the current centralized persistence boundary. Save a successfully validated complete state; report unavailable storage and quota/write errors in Dutch. Do not persist dashboard totals, productivity percentages, budget remaining amounts, or other values that can be derived from source records.
 
-Export contains only Velora application data. Import validates the complete file before offering a confirmed replacement; it must never merge or overwrite current data silently. Clearing data requires confirmation and leaves the application in a valid empty state without re-seeding samples on the next launch.
+Export contains only LifyTrack application data. Import validates the complete file before offering a confirmed replacement; it must never merge or overwrite current data silently. Clearing data requires confirmation and leaves the application in a valid empty state without re-seeding samples on the next launch.
 
 ## 6. Validation, errors, and safe rendering
 

@@ -1,6 +1,10 @@
-# Velora
+# LifyTrack
 
-Velora is a Dutch-language personal productivity application built with semantic HTML, CSS, vanilla JavaScript, and browser `localStorage`. The approved target scope is defined in [docs/specificatie.md](docs/specificatie.md), and grouped implementation phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md). Accepted architecture decisions are in [docs/beslissingen/](docs/beslissingen/).
+LifyTrack is a Dutch-language personal productivity application built with semantic HTML, CSS, vanilla JavaScript, and browser `localStorage`.
+
+**Take control. Track your life.**
+
+The approved scope is defined in [docs/specificatie.md](docs/specificatie.md), and grouped implementation phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md). Accepted architecture decisions are in [docs/beslissingen/](docs/beslissingen/).
 
 ## Current implementation
 
@@ -10,11 +14,11 @@ Velora is a Dutch-language personal productivity application built with semantic
 - **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
 - **Settings:** Configure date and time formats, planning week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
 
-The app exposes six hash-based destinations. Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, and Settings are implemented; Goals currently shows a placeholder. There are no standalone Calendar or Statistics pages. Shared appointment records remain intact and appear in Dashboard and Tasks & Planning schedules, but appointment create/edit/delete controls are not currently exposed. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The provided primary logo, square app icon, reference screenshots, and mountain background are in `images/`.
+The app exposes six hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, and Settings. All six pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records remain intact and appear in Dashboard and Tasks & Planning schedules, but appointment create/edit/delete controls are not currently exposed. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
 
 ## Approved expansion target
 
-The approved target contains six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Goals remains unfinished. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations. The roadmap sequences remaining implementation and testing while preserving existing local data and behavior.
+The approved and implemented target contains six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations.
 
 ## Standout feature
 
@@ -53,14 +57,15 @@ Manual testing of essential flows in Chrome, Firefox, and on a real phone has no
 ## Project map
 
 ```text
-Velora/
+LifyTrack/
 ├── .gitignore
 ├── AGENTS.md
 ├── README.md
 ├── index.html
 ├── css/
 │   ├── styles.css
-│   └── tasks.css
+│   ├── tasks.css
+│   └── goals.css
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
@@ -74,20 +79,14 @@ Velora/
 │       ├── 0006-expanded-application-scope.md
 │       ├── 0007-seven-page-application-scope.md
 │       ├── 0008-combined-finances-and-budgets.md
-│       └── 0009-notes-folders-and-formatting.md
+│       ├── 0009-notes-folders-and-formatting.md
+│       └── 0010-lifytrack-rebrand.md
 ├── images/
-│   ├── Velora-logo.png
-│   ├── Velora-logo1.png
-│   ├── Velora-app-icon.png
+│   ├── LifyTrack-logo.png
+│   ├── LifyTrack-app-icon.png
 │   ├── background pic/
 │   │   └── Paarse zonsondergang boven besneeuwde bergen.png
-│   └── example picture's/
-│       ├── Velora Doelen & Voortgang Dashboard.png
-│       ├── Velora Finance Dashboard in Purple Glow.png
-│       ├── Velora Instellingen in neonpaars.png
-│       ├── Velora Notities in paarse schemering.png
-│       ├── Velora Taken en Planning Dashboard.png
-│       └── Velora-dashboard in paarse nachtstijl.png
+│   └── example picture's/ (six supplied historical page references)
 ├── js/
 │   ├── app.js
 │   ├── router.js
@@ -105,10 +104,12 @@ Velora/
 │   │   ├── notes.js
 │   │   ├── settings.js
 │   │   ├── statistics.js
+│   │   ├── taskGroups.js
 │   │   └── tasks.js
 │   └── pages/
 │       ├── dashboard.js
 │       ├── finances.js
+│       ├── goals.js
 │       ├── notes.js
 │       ├── settings.js
 │       └── tasks.js
@@ -118,10 +119,12 @@ Velora/
     ├── calculations.test.js
     ├── dashboard.test.js
     ├── finances.test.js
+    ├── goals.test.js
     ├── notes.test.js
     ├── router.test.js
     ├── settings.test.js
     ├── statistics.test.js
     ├── storage.test.js
+    ├── task-groups.test.js
     └── tasks.test.js
 ```

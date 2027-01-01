@@ -14,7 +14,7 @@ export function createSampleState(now = new Date()) {
     ],
     taskEvents: [],
     notes: [
-      { id: "sample-note", title: "Welkom bij Velora", body: "Dit is een voorbeeldnotitie. Je kunt deze aanpassen of verwijderen.", isSample: true }
+      { id: "sample-note", title: "Welkom bij LifyTrack", body: "Dit is een voorbeeldnotitie. Je kunt deze aanpassen of verwijderen.", isSample: true }
     ],
     appointments: [
       { id: "sample-appointment", title: "Studieblok", date: today, time: "13:00", isSample: true }

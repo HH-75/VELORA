@@ -464,7 +464,7 @@ function renderHeaderControls(state, data, view, goalElements, onTaskChange) {
   const search = element("div", "dashboard-search");
   const input = element("input", "dashboard-search-input");
   input.type = "search";
-  input.placeholder = "Zoeken in Velora...";
+  input.placeholder = "Zoeken in LifyTrack...";
   input.setAttribute("aria-label", "Zoeken in taken, notities en doelen");
   input.setAttribute("aria-controls", "dashboard-search-results");
   input.setAttribute("aria-expanded", "false");
@@ -543,7 +543,7 @@ function renderHeaderControls(state, data, view, goalElements, onTaskChange) {
   });
   notification.append(notificationButton, notificationPanel);
 
-  const profile = element("span", "dashboard-profile-fallback", "V");
+  const profile = element("span", "dashboard-profile-fallback", "L");
   profile.setAttribute("role", "img");
   profile.setAttribute("aria-label", "Profiel niet ingesteld");
   controls.append(search, notification, profile);
@@ -576,7 +576,7 @@ export function renderDashboard(state, saveState, now = new Date(), viewState = 
     selectedDate: data.today
   };
   title.textContent = greetingForHour(now.getHours()) + "! 👋";
-  subtitle.textContent = "Welkom terug bij Velora. Dit is jouw overzicht voor vandaag.";
+  subtitle.textContent = "Welkom terug bij LifyTrack. Dit is jouw overzicht voor vandaag.";
 
   const view = element("div", "dashboard-view");
   const dateChip = element("div", "dashboard-date-chip");

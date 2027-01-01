@@ -155,15 +155,15 @@ function storageFailure(error, action) {
       fileProtocol = false;
     }
     const guidance = fileProtocol
-      ? "Velora is geopend via file://. Start de app via een lokale HTTP-server, bijvoorbeeld http://localhost."
-      : "Controleer of browseropslag voor deze pagina is toegestaan en open Velora zo nodig via een lokale HTTP-server.";
+      ? "LifyTrack is geopend via file://. Start de app via een lokale HTTP-server, bijvoorbeeld http://localhost."
+      : "Controleer of browseropslag voor deze pagina is toegestaan en open LifyTrack zo nodig via een lokale HTTP-server.";
     return new Error(`Browseropslag is geblokkeerd. ${guidance} Je bestaande gegevens zijn niet overschreven.`, { cause });
   }
   if (cause.name === "QuotaExceededError") {
-    return new Error(`Browseropslag is vol; Velora kon de gegevens niet ${action}. Maak ruimte vrij in de browseropslag en probeer opnieuw. Je bestaande gegevens zijn niet overschreven.`, { cause });
+    return new Error(`Browseropslag is vol; LifyTrack kon de gegevens niet ${action}. Maak ruimte vrij in de browseropslag en probeer opnieuw. Je bestaande gegevens zijn niet overschreven.`, { cause });
   }
   const detail = cause.message ? ` De browser gaf: ${cause.message}` : "";
-  return new Error(`Velora kon de lokale gegevens niet ${action}.${detail} Je bestaande gegevens zijn niet overschreven.`, { cause });
+  return new Error(`LifyTrack kon de lokale gegevens niet ${action}.${detail} Je bestaande gegevens zijn niet overschreven.`, { cause });
 }
 
 function resolveStorage(storage) {
@@ -196,7 +196,7 @@ function parseStoredJson(value) {
   try {
     return JSON.parse(value);
   } catch (error) {
-    throw new Error("De opgeslagen Velora-gegevens bevatten ongeldige JSON. De bestaande inhoud is behouden; herstel deze via Instellingen als je een reservekopie hebt.", { cause: error });
+    throw new Error("De opgeslagen LifyTrack-gegevens bevatten ongeldige JSON. De bestaande inhoud is behouden; herstel deze via Instellingen als je een reservekopie hebt.", { cause: error });
   }
 }
 
@@ -213,7 +213,7 @@ function parseImportedState(input) {
     const migrated = migrateV1State(parsed);
     if (isValidState(migrated, 2)) return migrated;
   }
-  throw new Error("Het gekozen bestand bevat geen geldige Velora-gegevens.");
+  throw new Error("Het gekozen bestand bevat geen geldige LifyTrack-gegevens.");
 }
 
 export function createStorage(storage) {
@@ -224,7 +224,7 @@ export function createStorage(storage) {
       if (saved !== null) {
         const parsed = parseStoredJson(saved);
         if (!isValidState(parsed, 2)) {
-          throw new Error("De opgeslagen Velora-gegevens hebben een ongeldige of niet-ondersteunde structuur. Er is niets overschreven; herstel een geldige reservekopie via Instellingen.");
+          throw new Error("De opgeslagen LifyTrack-gegevens hebben een ongeldige of niet-ondersteunde structuur. Er is niets overschreven; herstel een geldige reservekopie via Instellingen.");
         }
         return parsed;
       }
@@ -232,12 +232,12 @@ export function createStorage(storage) {
       const legacySaved = readStorageValue(localStorage, LEGACY_STORAGE_KEY);
       const source = legacySaved === null ? createSampleState(now) : parseStoredJson(legacySaved);
       if (legacySaved !== null && !isValidState(source, 1)) {
-        throw new Error("De bestaande Velora-gegevens zijn ongeldig en konden niet worden gemigreerd. De oude lokale kopie is behouden.");
+        throw new Error("De bestaande LifyTrack-gegevens zijn ongeldig en konden niet worden gemigreerd. De oude lokale kopie is behouden.");
       }
 
       const migrated = migrateV1State(source);
       if (!isValidState(migrated, 2)) {
-        throw new Error("De gemigreerde Velora-gegevens zijn ongeldig. De oude lokale kopie is behouden.");
+        throw new Error("De gemigreerde LifyTrack-gegevens zijn ongeldig. De oude lokale kopie is behouden.");
       }
       writeStorageValue(
         localStorage,
