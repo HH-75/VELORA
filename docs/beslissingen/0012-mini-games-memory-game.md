@@ -1,6 +1,6 @@
 # ADR 0012: Mini Games and Brain Break Memory Game
 
-**Status:** Accepted  
+**Status:** Accepted; scope expanded in part by ADR 0013
 **Date:** 2027-01-01
 
 ## Context
@@ -15,13 +15,13 @@ Add a `mini-games` hash route and sidebar destination labelled “Mini Games”.
 
 Implement Memory Game with twelve shuffled cards forming six pairs. A player may reveal up to two unmatched cards in one turn. Matching cards stay revealed, mismatches turn back after a short delay, and invalid flips do not change game state. Start the timer at the first flip, count each pair attempt, show progress and completion feedback, and allow a new shuffled round. Keep the controls keyboard-accessible, responsive, and compatible with reduced-motion preferences.
 
-Keep game rules in `js/domain/memoryGame.js`, page rendering in `js/pages/miniGames.js`, and persistence in `js/memoryGameStorage.js`. Store validated completed-game statistics and personal best only under `lifytrack.memoryGame.v1`. Do not alter existing application storage keys, schemas, or records. Invalid saved game records must be reported and preserved, not silently replaced. Do not seed fake player records.
+Keep game rules in `js/domain/memoryGame.js`, Memory Game rendering in `js/pages/memoryGame.js`, the overview in `js/pages/miniGames.js`, and persistence in `js/memoryGameStorage.js`. Store validated completed-game statistics and personal best only under `lifytrack.memoryGame.v1`. Do not alter existing application storage keys, schemas, or records. Invalid saved game records must be reported and preserved, not silently replaced. Do not seed fake player records.
 
 ## Consequences
 
 - The approved navigation now has seven destinations. Settings remains visually separated as a utility destination.
 - Mini Games is separate from productivity state and does not change import/export or application-data migration. Its records are not included in backups, but are removed by the explicit Settings clear-data action.
-- The initial page supports additional game registrations visually, but the future game concepts are not implemented.
+- Reaction Challenge and Daily Puzzle were initially deferred; their later implementation is recorded in ADR 0013.
 - Timer and mismatch-delay work is cleaned up when navigating away from the page.
 
 ## Alternatives considered

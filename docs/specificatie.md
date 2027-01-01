@@ -6,7 +6,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.4
+- **Version:** 5.5
 - **Status:** Approved target scope; all seven pages are implemented, with release checks remaining
 
 ---
@@ -15,7 +15,7 @@
 
 LifyTrack is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
 
-The approved target has seven destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Mini Games provides a short Brain Break memory game without changing productivity records. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
+The approved target has seven destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Mini Games provides Brain Break – Memory Game, Reaction Challenge, and Daily Puzzle without changing productivity records. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
 
 There is no backend, user account, remote database, bank connection, payment execution, or cloud synchronization. Use no framework or external runtime dependency. Keep all personal records in browser `localStorage`.
 
@@ -35,7 +35,7 @@ The implementation sequence and phase-specific verification requirements are in 
 
 ## 3. Navigation and shared interactions
 
-The application has six hash-based destinations, in this order:
+The application has seven hash-based destinations, in this order:
 
 1. Dashboard
 2. Tasks
@@ -95,15 +95,31 @@ Progress is updated explicitly by the user. Goal values are not automatically in
 
 Useful calculations remain with the workflows they describe: weekly productivity and scheduled activity in Dashboard and Tasks & Planning; transaction and budget summaries in Finances; and current progress in Goals. These values derive from shared source records and are not stored separately. Do not add a standalone Statistics page.
 
-### 4.6 Mini Games — Brain Break
+### 4.6 Mini Games
 
-The Mini Games destination is designed to support additional games later. Only Brain Break – Memory Game is playable; Reaction Challenge and Daily Puzzle may appear as disabled “Binnenkort” choices and must not be implemented in this phase.
+The Mini Games overview provides a separate card and play action for Brain Break – Memory Game, Reaction Challenge, and Daily Puzzle. Show only statistics derived from saved records; do not seed or display invented scores. Each game has its own responsive, keyboard-accessible play view and independently testable domain rules.
+
+#### Brain Break – Memory Game
 
 The memory game uses twelve shuffled cards representing six matching pairs. Players reveal no more than two unmatched cards at a time. A matching pair remains visible; a mismatch is hidden again after a short delay. Matched cards and the completed round cannot be changed by further flips. A new round reshuffles the deck and resets its timer, attempts, and progress.
 
 Start the timer on the first card flip. Count one attempt for each two-card comparison and show elapsed time, attempts, found pairs, and progress. Clearly announce when all pairs have been found. Provide an accessible New Game control, keyboard-operable card buttons, visible focus, responsive layouts, and reduced-motion behavior.
 
-Store completed-game records and personal best in the dedicated `lifytrack.memoryGame.v1` localStorage key, separate from the application state and its existing storage keys. Validate records before using them. If stored data is invalid or storage fails, report the problem without overwriting the existing value. Do not seed fake scores or modify tasks, notes, finances, goals, settings, or other application records.
+#### Reaction Challenge
+
+Each session consists of five attempts. Starting an attempt shows a waiting state followed by a randomly selected delay between 1,500 and 5,000 milliseconds, then a clear signal. Clicking during the waiting state is a false start and consumes that attempt. Accept no more than one result for an attempt. Show each successful reaction in milliseconds and, at session end, show the best and average successful reaction times; a session containing only false starts has no reaction-time result.
+
+Persist completed-session counts, attempts, false starts, successful reactions, total reaction time, personal-best reaction, and best session average in the dedicated `lifytrack.reactionChallenge.v1` localStorage key. An incomplete session is not counted as a completed session.
+
+#### Daily Puzzle
+
+Select one puzzle deterministically from the bundled, tested puzzle collection using the user's local `YYYY-MM-DD` calendar date. A refresh on the same local date must retain the same puzzle and the player's progress. The collection includes getallenreeksen, patronen, and reasoning puzzles, each with explicit accepted answers, a solution, and at most two progressive hints.
+
+Accept an answer through a labelled form and clearly report whether it is correct. A correct solve or an explicit give-up with the solution shown completes that day's challenge once. Record whether it was solved correctly separately, so completed days and correct answers are not conflated. The current streak counts consecutive completed local dates ending today, or yesterday when today's puzzle is not yet complete; longest streak is derived from the full completion history.
+
+Persist daily progress and completed-date history in the dedicated `lifytrack.dailyPuzzle.v1` key. Store the local date, deterministic puzzle ID, attempts, hints used, completion status, and whether each completed day was solved. A duplicate completion for a date must not increment statistics. Show completed puzzles, correct solves, current streak, and longest streak from saved records.
+
+All three game keys remain separate from the existing productivity keys and from one another. Validate stored records before use; if JSON, structure, storage reads, or writes fail, report the error and preserve existing records. The explicit Settings clear-data action removes all three game keys. Productivity imports/exports do not include game records.
 
 ### 4.7 Settings
 
@@ -162,6 +178,8 @@ Continue using semantic HTML, CSS, and vanilla JavaScript ES modules. Do not int
 - `js/storage.js` owns local persistence, state validation, and migration.
 - `js/memoryGameStorage.js` owns the isolated Mini Games record key and validation.
 - `js/domain/memoryGame.js` owns the independently testable memory-game rules.
+- `js/reactionChallengeStorage.js` and `js/dailyPuzzleStorage.js` own their separate validated game records.
+- `js/domain/reactionChallenge.js` and `js/domain/dailyPuzzle.js` own independently testable rules and statistics.
 - `js/data/` owns first-launch sample data.
 
 Productivity pages use the shared application state and save callback; Mini Games receives its dedicated storage adapter. Page renderers do not otherwise own persistence. Keep modules small enough for a student to explain. Extract shared rendering or state helpers only when needed by multiple sections.
@@ -182,6 +200,8 @@ Maintain automated coverage for at least these independent rules:
 - Monthly and category budgets include only matching expense transactions and handle empty, exact-limit, and exceeded cases.
 - Goal progress rejects negative values, handles zero targets, and caps at 100%.
 - Memory Game creates six shuffled pairs, blocks invalid flips, resolves matches/mismatches, and validates/persists personal-best records separately from application data.
+- Reaction Challenge uses a random signal delay, counts false starts as attempts, accepts one result per attempt, calculates session statistics, and persists only completed sessions.
+- Daily Puzzle selection is stable for a user's local date, accepted answers/hints/solutions are validated, completions are unique by date, and consecutive/longest streaks derive from saved history.
 - Local date/time conversion, planning week preference, and date boundaries remain correct around month/year transitions and daylight-saving changes.
 
 ### 8.3 Compatibility, accessibility, and release checks
@@ -195,7 +215,7 @@ Maintain automated coverage for at least these independent rules:
 
 ## 9. Out of scope
 
-Accounts, authentication, backend services, cloud sync, remote databases, bank integrations, payment execution, collaborative notes, external runtime dependencies, Reaction Challenge, Daily Puzzle, and automatic inference of goal progress are out of scope. Do not add these capabilities without a later approved specification change.
+Accounts, authentication, backend services, cloud sync, remote databases, bank integrations, payment execution, collaborative notes, external runtime dependencies, additional Mini Games beyond the three approved games, and automatic inference of goal progress are out of scope. Do not add these capabilities without a later approved specification change.
 
 ## 10. Student and project readiness
 

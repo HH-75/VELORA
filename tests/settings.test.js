@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DEFAULT_SETTINGS, normalizeSettings, updateSettings } from "../js/domain/settings.js";
 import { createStorage } from "../js/storage.js";
+import { MEMORY_GAME_STORAGE_KEY, createMemoryGameStorage } from "../js/memoryGameStorage.js";
+import { REACTION_CHALLENGE_STORAGE_KEY, createReactionChallengeStorage } from "../js/reactionChallengeStorage.js";
+import { DAILY_PUZZLE_STORAGE_KEY, createDailyPuzzleStorage } from "../js/dailyPuzzleStorage.js";
 
 test("settings normalize supported display preferences", () => {
   assert.deepEqual(normalizeSettings({
@@ -80,5 +83,32 @@ test("settings UI exposes approved preferences and guarded local data controls",
   assert.match(source, /Mini Games-records/);
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
-  assert.match(app, /memoryGameStorage\.clear\(\)/);
+  assert.match(app, /createMemoryGameStorage/);
+  assert.match(app, /createReactionChallengeStorage/);
+  assert.match(app, /createDailyPuzzleStorage/);
+  assert.match(app, /gameRecords\.clear\(\)/);
+});
+
+test("clearing Mini Games records preserves productivity storage and targets only game keys", () => {
+  const productivityKey = "velora.applicationData.v2";
+  const keys = [
+    MEMORY_GAME_STORAGE_KEY,
+    REACTION_CHALLENGE_STORAGE_KEY,
+    DAILY_PUZZLE_STORAGE_KEY
+  ];
+  assert.equal(new Set(keys).size, keys.length);
+  const values = new Map([[productivityKey, "productivity"], ...keys.map((key) => [key, "game"])]);
+  const backing = {
+    getItem(key) { return values.get(key) ?? null; },
+    setItem(key, value) { values.set(key, value); },
+    removeItem(key) { values.delete(key); }
+  };
+  [
+    createMemoryGameStorage(backing),
+    createReactionChallengeStorage(backing),
+    createDailyPuzzleStorage(backing)
+  ].forEach((gameStorage) => gameStorage.clear());
+
+  assert.equal(values.get(productivityKey), "productivity");
+  keys.forEach((key) => assert.equal(values.has(key), false));
 });

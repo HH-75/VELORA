@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-LifyTrack is a Dutch-language personal productivity application with seven approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.4. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+LifyTrack is a Dutch-language personal productivity application with seven approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.5. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The supplied LifyTrack logo and app icon, existing reference screenshots, and mountain background are in [images/](images/). Preserve the assets and dark navy/purple visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 
@@ -35,7 +35,8 @@ LifyTrack/ (Git metadata omitted)
 │       ├── 0009-notes-folders-and-formatting.md
 │       ├── 0010-lifytrack-rebrand.md
 │       ├── 0011-appointment-management-and-sample-cleanup.md
-│       └── 0012-mini-games-memory-game.md
+│       ├── 0012-mini-games-memory-game.md
+│       └── 0013-reaction-challenge-and-daily-puzzle.md
 ├── images/
 │   ├── LifyTrack-logo.png
 │   ├── LifyTrack-app-icon.png
@@ -47,6 +48,8 @@ LifyTrack/ (Git metadata omitted)
 │   ├── router.js
 │   ├── storage.js
 │   ├── memoryGameStorage.js
+│   ├── reactionChallengeStorage.js
+│   ├── dailyPuzzleStorage.js
 │   ├── ui.js
 │   ├── data/
 │   │   └── sampleData.js
@@ -58,6 +61,8 @@ LifyTrack/ (Git metadata omitted)
 │   │   ├── finances.js
 │   │   ├── goals.js
 │   │   ├── memoryGame.js
+│   │   ├── reactionChallenge.js
+│   │   ├── dailyPuzzle.js
 │   │   ├── notes.js
 │   │   ├── settings.js
 │   │   ├── statistics.js
@@ -68,6 +73,9 @@ LifyTrack/ (Git metadata omitted)
 │       ├── finances.js
 │       ├── goals.js
 │       ├── miniGames.js
+│       ├── memoryGame.js
+│       ├── reactionChallenge.js
+│       ├── dailyPuzzle.js
 │       ├── notes.js
 │       ├── settings.js
 │       └── tasks.js
@@ -79,6 +87,8 @@ LifyTrack/ (Git metadata omitted)
     ├── finances.test.js
     ├── goals.test.js
     ├── memoryGame.test.js
+    ├── reactionChallenge.test.js
+    ├── dailyPuzzle.test.js
     ├── notes.test.js
     ├── router.test.js
     ├── settings.test.js
@@ -88,7 +98,7 @@ LifyTrack/ (Git metadata omitted)
     └── tasks.test.js
 ```
 
-The app exposes seven approved hash-based routes: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, Mini Games, and Settings. All seven pages are implemented. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Mini Games records are isolated in a dedicated localStorage key and must not change the application-state schema or data. Preserve shared calendar, appointment, finance, and productivity domain logic and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
+The app exposes seven approved hash-based routes: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, Mini Games, and Settings. All seven pages are implemented. Calendar activity is shared by Dashboard and Tasks & Planning; there is no standalone Calendar or Statistics page. Each Mini Game has separate validated localStorage records and must not change productivity state or the existing Memory Game records. Preserve shared calendar, appointment, finance, productivity, and approved game behavior and all stored data. The repository has no package manifest or build step. Some domain modules and sample fields remain from earlier scope; inspect and reuse them only when they satisfy the current specification.
 
 ## Technology, language, and scope
 
@@ -97,7 +107,7 @@ The app exposes seven approved hash-based routes: Dashboard, Tasks & Planning, N
 - Keep all interface labels, instructions, validation messages, empty states, and generated user-facing text in Dutch. User-entered content may be in any language.
 - Keep documentation, code, identifiers, filenames, and comments in English.
 - Preserve the LifyTrack brand, supplied logo, dark navy/purple/magenta design, and existing reference imagery.
-- The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Tasks & Planning retains day, week, and month planning. Editable sections use page modules and domain logic for CRUD. Mini Games uses its own game rules and validated score-storage adapter.
+- The Dashboard derives task, calendar, productivity, financial, budget, and goal summaries from shared state. Tasks & Planning retains day, week, and month planning. Editable sections use page modules and domain logic for CRUD. Each Mini Game uses its own rules and validated storage adapter.
 - Implement the approved seven-destination target in the phases in `docs/implementation-roadmap.md`. Do not add capabilities outside the approved specification without owner approval.
 
 ## Architecture and safety

@@ -34,8 +34,8 @@ export const routes = {
     symbol: "◎"
   },
   "mini-games": {
-    title: "Brain Break",
-    subtitle: "Even ontspannen? Speel een kort spelletje en laad je focus weer op.",
+    title: "Mini Games",
+    subtitle: "Neem een korte pauze, speel een spelletje en laad je focus weer op.",
     symbol: "♧"
   },
   settings: {
@@ -77,7 +77,7 @@ function closeMobileNavigation({ focusToggle = false } = {}) {
   if (focusToggle) toggle?.focus();
 }
 
-function renderCurrentRoute(state, persistState, options, memoryGameStorage, shouldFocus = false) {
+function renderCurrentRoute(state, persistState, options, gameStorage, shouldFocus = false) {
   const routeKey = getRouteKey(window.location.hash);
   const route = routes[routeKey];
   updateNavigation(routeKey);
@@ -89,7 +89,7 @@ function renderCurrentRoute(state, persistState, options, memoryGameStorage, sho
   if (routeKey === "settings") {
     renderSettings(state, persistState, options);
   } else if (routeKey === "mini-games") {
-    cleanup = pageRenderers[routeKey]?.(memoryGameStorage);
+    cleanup = pageRenderers[routeKey]?.(gameStorage);
   } else {
     const query = window.location.hash.split("?")[1] ?? "";
     const taskId = routeKey === "tasks" ? new URLSearchParams(query).get("edit") : null;
@@ -100,7 +100,7 @@ function renderCurrentRoute(state, persistState, options, memoryGameStorage, sho
   return typeof cleanup === "function" ? cleanup : () => {};
 }
 
-export function initializeRouter({ state, saveState, parseImport, clearData, memoryGameStorage }) {
+export function initializeRouter({ state, saveState, parseImport, clearData, gameStorage }) {
   let currentState = state;
   let cleanupCurrentPage = () => {};
   const persistState = (nextState) => {
@@ -119,7 +119,7 @@ export function initializeRouter({ state, saveState, parseImport, clearData, mem
       currentState,
       persistState,
       settingsOptions,
-      memoryGameStorage,
+      gameStorage,
       shouldFocus
     );
   };

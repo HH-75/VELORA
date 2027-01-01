@@ -73,6 +73,25 @@ test("Mini Games has its own route, page renderer, stylesheet, and accessible na
   assert.doesNotMatch(page, /innerHTML/);
 });
 
+test("Mini Games overview offers all three playable cards and data-backed statistics", async () => {
+  const page = await readFile(new URL("../js/pages/miniGames.js", import.meta.url), "utf8");
+  const memory = await readFile(new URL("../js/pages/memoryGame.js", import.meta.url), "utf8");
+  const reaction = await readFile(new URL("../js/pages/reactionChallenge.js", import.meta.url), "utf8");
+  const puzzle = await readFile(new URL("../js/pages/dailyPuzzle.js", import.meta.url), "utf8");
+  for (const gameId of ["memory", "reaction", "dailyPuzzle"]) {
+    assert.match(page, new RegExp(`id: "${gameId}"`));
+  }
+  assert.match(page, /"Speel nu"/);
+  assert.match(page, /"Beschikbaar"/);
+  assert.match(page, /memoryRecords\.gamesPlayed/);
+  assert.match(page, /reactionRecords\?\.bestReactionMs/);
+  assert.match(page, /dailyStats\.currentStreak/);
+  for (const source of [memory, reaction, puzzle]) {
+    assert.match(source, /textContent/);
+    assert.doesNotMatch(source, /innerHTML/);
+  }
+});
+
 test("task editing links can preserve the selected task through a route query", () => {
   assert.equal(getRouteKey("#/tasks?edit=task-123"), "tasks");
 });

@@ -1,5 +1,7 @@
 import { createStorage } from "./storage.js";
 import { createMemoryGameStorage } from "./memoryGameStorage.js";
+import { createReactionChallengeStorage } from "./reactionChallengeStorage.js";
+import { createDailyPuzzleStorage } from "./dailyPuzzleStorage.js";
 import { initializeRouter } from "./router.js";
 import { renderErrorState, renderLoadingState } from "./ui.js";
 
@@ -8,11 +10,15 @@ if (content) renderLoadingState(content);
 
 try {
   const storage = createStorage();
-  const memoryGameStorage = createMemoryGameStorage();
+  const gameStorage = {
+    memory: createMemoryGameStorage(),
+    reaction: createReactionChallengeStorage(),
+    dailyPuzzle: createDailyPuzzleStorage()
+  };
   const state = storage.load();
   initializeRouter({
     state,
-    memoryGameStorage,
+    gameStorage,
     saveState(nextState) {
       storage.save(nextState);
     },
@@ -21,19 +27,19 @@ try {
     },
     clearData() {
       const result = storage.clear();
-      try {
-        memoryGameStorage.clear();
-      } catch (error) {
-        const cleanupMessages = [
-          result.cleanupError?.message,
-          error instanceof Error ? error.message : "De spelrecords konden niet worden verwijderd."
-        ].filter(Boolean);
-        return {
-          state: result.state,
-          cleanupError: new Error(cleanupMessages.join(" "))
-        };
+      const cleanupMessages = [result.cleanupError?.message].filter(Boolean);
+      for (const gameRecords of Object.values(gameStorage)) {
+        try {
+          gameRecords.clear();
+        } catch (error) {
+          cleanupMessages.push(error instanceof Error
+            ? error.message
+            : "Een of meer Mini Games-records konden niet worden verwijderd.");
+        }
       }
-      return result;
+      return cleanupMessages.length > 0
+        ? { state: result.state, cleanupError: new Error(cleanupMessages.join(" ")) }
+        : result;
     }
   });
 } catch (error) {

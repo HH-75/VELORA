@@ -1,6 +1,6 @@
 # LifyTrack Implementation Roadmap
 
-This roadmap records implementation of the approved seven-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md), and [ADR 0012](beslissingen/0012-mini-games-memory-game.md) while preserving the current vanilla JavaScript architecture and local data.
+This roadmap records implementation of the approved seven-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md), [ADR 0012](beslissingen/0012-mini-games-memory-game.md), and [ADR 0013](beslissingen/0013-reaction-challenge-and-daily-puzzle.md) while preserving the current vanilla JavaScript architecture and local data.
 
 ## Existing foundations to preserve
 
@@ -107,16 +107,19 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 ## Approved scope addition — Mini Games
 
-**Status:** Implemented. Brain Break includes a playable Memory Game; Reaction Challenge and Daily Puzzle are shown as unavailable future games only.
+**Status:** Implemented. The overview offers three playable games: Brain Break – Memory Game, Reaction Challenge, and Daily Puzzle.
 
-**Grouped work:** Add a dedicated Mini Games route and reusable game-library layout without changing existing productivity pages or state. Implement a twelve-card, six-pair memory game with randomized rounds, validated card transitions, attempts, timer, progress, completion feedback, and accessible controls. Keep completed-game statistics and personal best in the separate `lifytrack.memoryGame.v1` key; reject invalid saved records without overwriting them.
+**Grouped work:** Keep the dedicated Mini Games route and overview cards separate from productivity pages and state. Preserve the twelve-card/six-pair memory game and its `lifytrack.memoryGame.v1` records. Add a five-attempt reaction-time session with randomized waits, false-start penalties, and validated best/average statistics under `lifytrack.reactionChallenge.v1`. Add a deterministic local-date daily puzzle with answers, two hints, solution reveal, persisted progress, unique daily completion, and derived streak statistics under `lifytrack.dailyPuzzle.v1`. The Settings clear-data action removes all game records; productivity import/export remains unchanged.
 
 **Tests and verification:**
 
 - Route table and sidebar cover Mini Games and preserve unknown-route fallback.
 - Game logic covers shuffled pairs, matching, mismatch reset, completed progress, and invalid flips.
 - A new round resets board state; completed results update and persist personal best, attempts, and elapsed-time statistics.
-- Malformed or invalid game records are rejected without modifying the dedicated key or application storage.
+- Reaction logic covers bounded randomized delays, false starts, duplicate/invalid clicks, five-attempt session completion, average/best calculations, and record persistence.
+- Daily puzzle tests cover deterministic selection, local date keys, all answer entries, hints, completion/give-up, persisted progress, unique completion, current/longest streaks, and malformed records.
+- Malformed or invalid game records are rejected without modifying their key or application storage; Settings cleanup targets each separate game key.
+- The overview exposes all three playable game cards and shows only saved, data-derived statistics.
 - Verify responsive desktop/tablet/mobile layout, keyboard operation, focus, reduced-motion behavior, and complete-round feedback.
 
 ## Phase 6 — Integrated quality and release readiness
