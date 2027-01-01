@@ -1,10 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStorage, LEGACY_STORAGE_KEY, STORAGE_KEY } from "../js/storage.js";
+import { createEmptyState, createStorage, LEGACY_STORAGE_KEY, STORAGE_KEY } from "../js/storage.js";
 import { createSampleState } from "../js/data/sampleData.js";
-import { appendOccurrenceEvent, createTask, getTaskOccurrenceId } from "../js/domain/tasks.js";
-import { createTransaction } from "../js/domain/finances.js";
+import {
+  appendOccurrenceEvent,
+  createTask,
+  deleteTask,
+  getTaskOccurrenceId,
+  updateTask
+} from "../js/domain/tasks.js";
+import { createBudget, createTransaction } from "../js/domain/finances.js";
 import { createAppointment } from "../js/domain/appointments.js";
+import { createGoal } from "../js/domain/goals.js";
+import { createNote, createNoteFolder, toggleNotePinned } from "../js/domain/notes.js";
+import { updateSettings } from "../js/domain/settings.js";
 
 function fakeStorage(initial = null, legacy = null) {
   const values = new Map();
@@ -32,6 +41,9 @@ test("sample data is initialized once and is not restored after its records are 
   const first = storage.load(new Date(2026, 11, 20));
   assert.equal(first.schemaVersion, 2);
   assert.equal(first.sampleDataLoaded, true);
+  assert.deepEqual(first.appointments, []);
+  assert.deepEqual(createStorage(backing).load(), first);
+  assert.deepEqual(JSON.parse(backing.read()), first);
   first.tasks = [];
   first.notes = [];
   first.appointments = [];
@@ -43,6 +55,198 @@ test("sample data is initialized once and is not restored after its records are 
   assert.equal(nextLaunch.tasks.length, 0);
   assert.equal(nextLaunch.notes.length, 0);
   assert.equal(nextLaunch.sampleDataLoaded, true);
+});
+
+test("existing valid user state is loaded without seeding samples even when its sample flag is false", () => {
+  const state = createEmptyState(false);
+  state.tasks = [{
+    id: "user-task", title: "Bewaarde taak", dueDate: "2027-01-02", priority: "normal", recurrence: "none"
+  }];
+  const original = JSON.stringify(state);
+  const backing = fakeStorage(original);
+
+  assert.deepEqual(createStorage(backing).load(), state);
+  assert.equal(backing.read(), original);
+});
+
+test("all user data survives closing and reopening with the same storage alongside samples", () => {
+  const backing = fakeStorage();
+  const firstStorage = createStorage(backing);
+  const initial = firstStorage.load(new Date(2026, 11, 20));
+  const createdAt = new Date("2026-12-21T10:00:00.000Z");
+  const taskGroups = [{ id: "group-persisted", name: "Persoonlijk" }];
+  const tasks = createTask(initial.tasks, {
+    title: "Persistente taak",
+    dueDate: "2026-12-22",
+    time: "08:30",
+    priority: "high",
+    recurrence: "none",
+    groupId: "group-persisted"
+  }, createdAt);
+  const userTask = tasks.at(-1);
+  const taskEvents = appendOccurrenceEvent(
+    initial.taskEvents,
+    getTaskOccurrenceId(userTask),
+    "completed",
+    createdAt
+  );
+  const appointments = createAppointment(initial.appointments, {
+    title: "Persistente afspraak", date: "2026-12-23", time: "11:15"
+  }, createdAt);
+  const noteFolders = createNoteFolder(initial.noteFolders, { name: "Project" }, createdAt);
+  const folder = noteFolders.at(-1);
+  const createdNotes = createNote(initial.notes, {
+    title: "Persistente notitie", body: "Bewaar deze inhoud.", folderId: folder.id
+  }, createdAt);
+  const notes = toggleNotePinned(createdNotes, createdNotes.at(-1).id);
+  const transactions = createTransaction(initial.transactions, {
+    description: "Persistente uitgave",
+    amount: "8,25",
+    type: "expense",
+    category: "Wonen",
+    date: "2026-12-21"
+  }, createdAt);
+  const budgets = createBudget(initial.budgets, {
+    month: "2027-01", amount: "250,00", category: "Wonen"
+  }, createdAt);
+  const goals = createGoal(initial.goals, {
+    title: "Persistent doel",
+    currentValue: "2",
+    targetValue: "8",
+    unit: "stappen",
+    category: "personal",
+    targetDate: "2027-06-30"
+  }, createdAt);
+  const savedState = updateSettings({
+    ...initial,
+    taskGroups,
+    tasks,
+    taskEvents,
+    appointments,
+    noteFolders,
+    notes,
+    transactions,
+    budgets,
+    goals
+  }, {
+    firstDayOfWeek: 0,
+    dateFormat: "YYYY-MM-DD",
+    timeFormat: "12h",
+    density: "compact"
+  });
+
+  firstStorage.save(savedState);
+  const reopenedState = createStorage(backing).load();
+
+  assert.deepEqual(reopenedState, savedState);
+  assert.ok(reopenedState.tasks.some((item) => item.id === "sample-task-today" && item.isSample));
+  assert.ok(reopenedState.notes.some((item) => item.id === "sample-note" && item.isSample));
+  assert.ok(reopenedState.transactions.some((item) => item.id === "sample-income" && item.isSample));
+  assert.ok(reopenedState.budgets.some((item) => item.id === "sample-budget" && item.isSample));
+  assert.ok(reopenedState.goals.some((item) => item.id === "sample-goal" && item.isSample));
+  assert.equal(reopenedState.appointments.some((item) => item.id === "sample-appointment"), false);
+});
+
+test("record edits and deletions survive another close and reopen cycle", () => {
+  const backing = fakeStorage();
+  const firstStorage = createStorage(backing);
+  const initial = firstStorage.load(new Date(2026, 11, 20));
+  const tasks = createTask(initial.tasks, {
+    title: "Taak voor bewerking",
+    dueDate: "2026-12-21",
+    priority: "normal",
+    recurrence: "none"
+  }, new Date("2026-12-20T10:00:00.000Z"));
+  const taskId = tasks.at(-1).id;
+  firstStorage.save({ ...initial, tasks });
+
+  const reopened = createStorage(backing).load();
+  const updatedState = {
+    ...reopened,
+    tasks: updateTask(reopened.tasks, taskId, {
+      title: "Aangepaste taak",
+      dueDate: "2026-12-22",
+      priority: "high",
+      recurrence: "none"
+    })
+  };
+  createStorage(backing).save(updatedState);
+
+  const reopenedAfterEdit = createStorage(backing).load();
+  assert.equal(reopenedAfterEdit.tasks.find((item) => item.id === taskId)?.title, "Aangepaste taak");
+  const deletedState = deleteTask(reopenedAfterEdit, taskId);
+  createStorage(backing).save(deletedState);
+
+  const reopenedAfterDelete = createStorage(backing).load();
+  assert.equal(reopenedAfterDelete.tasks.some((item) => item.id === taskId), false);
+  assert.ok(reopenedAfterDelete.tasks.some((item) => item.id === "sample-task-today"));
+});
+
+test("loading removes only the retired sample appointment and persists the cleanup", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = storage.load(new Date(2026, 11, 20));
+  const retiredSample = {
+    id: "sample-appointment", title: "Studieblok", date: "2027-01-01", time: "13:00", isSample: true
+  };
+  const realAppointment = {
+    id: "real-appointment", title: "Doktersafspraak", date: "2027-01-02", time: "09:15", isSample: false
+  };
+  const otherSample = {
+    id: "other-sample-appointment", title: "Andere sample", date: "2027-01-03", time: "10:00", isSample: true
+  };
+  const stored = { ...state, appointments: [retiredSample, realAppointment, otherSample] };
+  backing.setItem(STORAGE_KEY, JSON.stringify(stored));
+
+  const expected = { ...stored, appointments: [realAppointment, otherSample] };
+  assert.deepEqual(storage.load(), expected);
+  assert.deepEqual(JSON.parse(backing.read()), expected);
+  assert.deepEqual(storage.load(), expected);
+});
+
+test("retired sample appointment cleanup failure preserves the stored state", () => {
+  const state = createSampleState(new Date(2026, 11, 20));
+  state.schemaVersion = 2;
+  state.settings.density = "comfortable";
+  state.appointments = [{
+    id: "sample-appointment", title: "Studieblok", date: "2027-01-01", time: "13:00", isSample: true
+  }];
+  const original = JSON.stringify(state);
+  const backing = fakeStorage(original);
+  const failingStorage = createStorage({
+    getItem(key) { return backing.getItem(key); },
+    setItem(key, value) {
+      if (key === STORAGE_KEY) throw new Error("quota exceeded");
+      backing.setItem(key, value);
+    },
+    removeItem(key) { backing.removeItem(key); }
+  });
+
+  assert.throws(() => failingStorage.load(), /opschonen.*quota exceeded/);
+  assert.equal(backing.read(), original);
+});
+
+test("importing older sample data cannot restore the retired sample appointment", () => {
+  const backing = fakeStorage();
+  const storage = createStorage(backing);
+  const state = storage.load(new Date(2026, 11, 20));
+  const realAppointment = {
+    id: "real-appointment", title: "Doktersafspraak", date: "2027-01-02", time: "09:15", isSample: false
+  };
+  const imported = storage.parseImport({
+    ...state,
+    appointments: [
+      { id: "sample-appointment", title: "Studieblok", date: "2027-01-01", time: "13:00", isSample: true },
+      realAppointment
+    ]
+  });
+
+  assert.deepEqual(imported.appointments, [realAppointment]);
+  assert.deepEqual(imported.tasks, state.tasks);
+  assert.deepEqual(imported.notes, state.notes);
+  assert.deepEqual(imported.transactions, state.transactions);
+  assert.deepEqual(imported.budgets, state.budgets);
+  assert.deepEqual(imported.goals, state.goals);
 });
 
 test("note records persist through storage reload", () => {

@@ -2,7 +2,7 @@
 
 ## Purpose and source of truth
 
-LifyTrack is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.2. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
+LifyTrack is a Dutch-language personal productivity application with six approved destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. The approved requirements are in [docs/specificatie.md](docs/specificatie.md), version 5.3. The grouped development phases are in [docs/implementation-roadmap.md](docs/implementation-roadmap.md), and accepted decisions are in [docs/beslissingen/](docs/beslissingen/). Read them before changing the application.
 
 The supplied LifyTrack logo and app icon, existing reference screenshots, and mountain background are in [images/](images/). Preserve the assets and dark navy/purple visual identity. Do not invent features or modify the approved specification without the project owner's approval.
 

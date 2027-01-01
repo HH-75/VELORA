@@ -259,8 +259,10 @@
 .tasks-today-panel, .tasks-timeline-panel { height: 265px; padding: 17px 19px; overflow: hidden; }
 .tasks-panel-heading-row { margin-bottom: 11px; }
 .tasks-panel-heading-row .task-panel-title { margin: 0; }
+.tasks-timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
 .tasks-small-add-button { min-height: 30px; padding: 5px 10px; border: 1px solid rgba(186, 150, 247, 0.3); border-radius: 9px; background: rgba(125, 75, 208, 0.17); color: #e7d6ff; font: inherit; font-size: 11px; cursor: pointer; }
 .tasks-small-add-button:hover { background: rgba(139, 82, 225, 0.3); }
+.tasks-timeline-heading .tasks-small-add-button { flex: 0 0 auto; }
 .tasks-daily-list { max-height: 207px; }
 .tasks-timeline-list { display: grid; gap: 4px; max-height: 207px; margin: 0; padding: 0 0 0 2px; overflow-y: auto; list-style: none; }
 .tasks-timeline-item { position: relative; display: grid; grid-template-columns: 49px 12px minmax(0, 1fr) 18px auto; align-items: center; gap: 8px; min-height: 49px; }
@@ -273,12 +275,15 @@
 .tasks-timeline-title { overflow: hidden; color: #f4f0ff; font-size: 11px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
 .tasks-timeline-edit { padding: 4px; border: 0; background: none; color: #c7a6ef; font: inherit; font-size: 9px; cursor: pointer; }
 .tasks-timeline-edit:hover { color: #fff; text-decoration: underline; }
+.tasks-appointment-actions { display: flex; grid-column: 5; gap: 3px; }
+.tasks-appointment-actions .tasks-icon-button { width: 27px; height: 27px; flex-basis: 27px; }
 
 .tasks-planning-view { display: grid; gap: 18px; min-width: 0; }
 .tasks-planning-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 21px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(145deg, rgba(24, 28, 54, 0.96), rgba(15, 18, 38, 0.96)); }
 .tasks-planning-copy .task-panel-title { margin: 0; font-size: 20px; }
 .tasks-planning-date { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
 .tasks-date-controls { display: flex; align-items: center; gap: 8px; }
+.tasks-add-appointment-button { min-height: 35px; padding: 7px 10px; font-size: 11px; white-space: nowrap; }
 .tasks-planning-row { display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); gap: 18px; }
 
 .tasks-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
@@ -310,6 +315,7 @@
 .task-editor .task-panel-title { margin-bottom: 18px; }
 .task-editor .task-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .task-editor .task-form-field:first-child, .task-editor .task-form-actions { grid-column: 1 / -1; }
+.appointment-form-feedback { grid-column: 1 / -1; }
 
 @media (max-width: 960px) {
   .app-main:has(.tasks-view) .page-header { min-height: 220px; padding: 20px; }
@@ -355,8 +361,9 @@
   .tasks-record-actions { gap: 3px; }
   .tasks-record-actions .tasks-icon-button { width: 27px; height: 27px; flex-basis: 27px; }
   .tasks-planning-heading { align-items: flex-start; flex-direction: column; padding: 15px; }
-  .tasks-date-controls { width: 100%; justify-content: flex-end; gap: 6px; }
+  .tasks-date-controls { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .tasks-date-controls .tasks-add-task-button { margin-left: auto; }
+  .tasks-timeline-heading { align-items: flex-start; }
   .tasks-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tasks-week-day { min-height: 220px; }
   .tasks-month-weekdays, .tasks-month-grid { gap: 4px; }

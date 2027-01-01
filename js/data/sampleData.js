@@ -16,9 +16,7 @@ export function createSampleState(now = new Date()) {
     notes: [
       { id: "sample-note", title: "Welkom bij LifyTrack", body: "Dit is een voorbeeldnotitie. Je kunt deze aanpassen of verwijderen.", isSample: true }
     ],
-    appointments: [
-      { id: "sample-appointment", title: "Studieblok", date: today, time: "13:00", isSample: true }
-    ],
+    appointments: [],
     transactions: [
       { id: "sample-income", description: "Maandelijkse inkomsten", type: "income", amountCents: 85000, date: today, category: "Inkomsten", isSample: true },
       { id: "sample-expense", description: "Dagelijkse uitgaven", type: "expense", amountCents: 2450, date: today, category: "Dagelijks", isSample: true }

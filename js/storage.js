@@ -145,6 +145,13 @@ function migrateV1State(value) {
   return { ...value, schemaVersion: 2, notes: value.notes ?? [], noteFolders: value.noteFolders ?? [], settings };
 }
 
+function removeRetiredSampleAppointment(state) {
+  const appointments = state.appointments.filter((appointment) =>
+    appointment.id !== "sample-appointment" || appointment.isSample !== true
+  );
+  return appointments.length === state.appointments.length ? state : { ...state, appointments };
+}
+
 function storageFailure(error, action) {
   const cause = error instanceof Error ? error : new Error(String(error));
   if (cause.name === "SecurityError") {
@@ -208,9 +215,9 @@ function parseImportedState(input) {
     throw new Error("Het gekozen bestand bevat geen geldige JSON.", { cause: error });
   }
 
-  if (isValidState(parsed, 2)) return parsed;
+  if (isValidState(parsed, 2)) return removeRetiredSampleAppointment(parsed);
   if (isValidState(parsed, 1)) {
-    const migrated = migrateV1State(parsed);
+    const migrated = removeRetiredSampleAppointment(migrateV1State(parsed));
     if (isValidState(migrated, 2)) return migrated;
   }
   throw new Error("Het gekozen bestand bevat geen geldige LifyTrack-gegevens.");
@@ -226,7 +233,11 @@ export function createStorage(storage) {
         if (!isValidState(parsed, 2)) {
           throw new Error("De opgeslagen LifyTrack-gegevens hebben een ongeldige of niet-ondersteunde structuur. Er is niets overschreven; herstel een geldige reservekopie via Instellingen.");
         }
-        return parsed;
+        const cleaned = removeRetiredSampleAppointment(parsed);
+        if (cleaned !== parsed) {
+          writeStorageValue(localStorage, STORAGE_KEY, JSON.stringify(cleaned), "opschonen");
+        }
+        return cleaned;
       }
 
       const legacySaved = readStorageValue(localStorage, LEGACY_STORAGE_KEY);
@@ -235,7 +246,7 @@ export function createStorage(storage) {
         throw new Error("De bestaande LifyTrack-gegevens zijn ongeldig en konden niet worden gemigreerd. De oude lokale kopie is behouden.");
       }
 
-      const migrated = migrateV1State(source);
+      const migrated = removeRetiredSampleAppointment(migrateV1State(source));
       if (!isValidState(migrated, 2)) {
         throw new Error("De gemigreerde LifyTrack-gegevens zijn ongeldig. De oude lokale kopie is behouden.");
       }

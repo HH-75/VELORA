@@ -17,17 +17,21 @@ test("appointment validation requires a title and valid local date and time", ()
 });
 
 test("appointments support immutable create, update and delete operations", () => {
-  const original = [];
+  const original = [
+    { id: "real-appointment", title: "Doktersafspraak", date: "2026-12-22", time: "09:15", isSample: false }
+  ];
+  const originalSnapshot = [{ ...original[0] }];
   const created = createAppointment(original, validInput, new Date("2026-12-21T10:00:00Z"));
-  const appointment = created[0];
+  const appointment = created.find((item) => item.id !== "real-appointment");
   assert.equal(appointment.title, validInput.title);
   assert.equal(appointment.isSample, false);
-  assert.deepEqual(original, []);
+  assert.deepEqual(created[0], original[0]);
+  assert.deepEqual(original, originalSnapshot);
 
   const updated = updateAppointment(created, appointment.id, { ...validInput, title: "Aangepast" });
-  assert.equal(updated[0].id, appointment.id);
-  assert.equal(updated[0].title, "Aangepast");
-  assert.deepEqual(deleteAppointment(updated, appointment.id), []);
+  assert.equal(updated[1].id, appointment.id);
+  assert.equal(updated[1].title, "Aangepast");
+  assert.deepEqual(deleteAppointment(updated, appointment.id), originalSnapshot);
   assert.throws(() => updateAppointment([], "missing", validInput), /kan niet worden gevonden/);
   assert.throws(() => deleteAppointment([], "missing"), /kan niet worden gevonden/);
 });

@@ -1,6 +1,6 @@
 # ADR 0007: Seven-Page Application Scope
 
-**Status:** Superseded in part by ADR 0008
+**Status:** Superseded in part by ADR 0008 and ADR 0011
 **Date:** 2026-12-28
 
 ## Context
@@ -24,7 +24,7 @@ Update the specification, roadmap, project guidance, README, route tests, and th
 ## Consequences
 
 - Dashboard and Tasks & Planning continue to display derived task and appointment activity; their behavior does not depend on the removed page.
-- Stored appointment records and shared appointment domain logic remain intact, but appointment create/edit/delete controls are not currently exposed in the interface.
+- Stored appointment records and shared appointment domain logic remain intact. Appointment management was initially deferred and is now implemented under ADR 0011.
 - `js/domain/statistics.js` remains because productivity calculations are used by Dashboard and Tasks & Planning.
 - Existing local data remains valid without a migration or storage write.
 - The current reference set contains six page images, including the owner-provided combined Finance design.

@@ -6,7 +6,7 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.2
+- **Version:** 5.3
 - **Status:** Approved target scope; all six pages are implemented, with release checks remaining
 
 ---
@@ -68,7 +68,7 @@ Provide useful empty/unavailable states and clearly identify sample data while a
 
 Users can create, view, update, complete/reopen, and delete tasks. A task has a non-empty title and optional local due date, time, priority, and recurrence. Supported recurrence choices are none, daily, weekly, and monthly; monthly dates that do not exist in a month use that month's last day. Users can identify completed tasks and organize the list by due date and priority.
 
-Completion and reopening are separate history events. Each event has a unique ID, task occurrence ID, action, timestamp, and local date. The latest event determines the current state; reopening never deletes earlier events. Recurring occurrences have stable occurrence IDs. Day, week, and month planning displays dated task occurrences from the same task data; it does not create duplicate calendar copies. Shared appointments remain visible alongside tasks where scheduled activity is shown.
+Completion and reopening are separate history events. Each event has a unique ID, task occurrence ID, action, timestamp, and local date. The latest event determines the current state; reopening never deletes earlier events. Recurring occurrences have stable occurrence IDs. Day, week, and month planning displays dated task occurrences from the same task data; it does not create duplicate calendar copies. Users can create, edit, and delete appointments from Tasks & Planning; appointment records remain shared with Dashboard and appear alongside tasks where scheduled activity is shown.
 
 ### 4.3 Notes
 

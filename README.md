@@ -9,12 +9,12 @@ The approved scope is defined in [docs/specificatie.md](docs/specificatie.md), a
 ## Current implementation
 
 - **Dashboard:** Shows a time-sensitive greeting, local date, task search, data-derived notifications, today's task completion controls and task/appointment schedule, a navigable Monday-first mini calendar, upcoming tasks, current-month budget and category expense summaries, goal progress with stored units, and Monday–Sunday productivity. Dashboard summaries use shared application data; search and notifications do not persist derived data.
-- **Tasks & Planning:** Manage tasks and task groups, track weekly completion progress, and plan by day, week, or month. The page includes a chronological task/appointment timeline, priority and recurrence controls, and completion/reopening history.
+- **Tasks & Planning:** Manage tasks and task groups, track weekly completion progress, and plan by day, week, or month. The page includes a chronological task/appointment timeline, appointment create/edit/delete controls, priority and recurrence controls, and completion/reopening history.
 - **Notes:** Create, edit, delete, pin, search, and organize notes in folders. Browse as a list or grid; format text, headings and lists, add safe links, and manage checklists. Existing notes remain compatible and folder deletion preserves their notes.
 - **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
-- **Settings:** Configure date and time formats, planning week start, and display density. Export, validate and confirm imports, and clear local data with confirmation.
+- **Settings:** Save date and time formats, planning week start, and display density. Export a local JSON backup, validate and confirm imports, and clear local data with confirmation and clear feedback.
 
-The app exposes six hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, and Settings. All six pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records remain intact and appear in Dashboard and Tasks & Planning schedules, but appointment create/edit/delete controls are not currently exposed. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
+The app exposes six hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, and Settings. All six pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records appear in Dashboard and Tasks & Planning schedules and can be managed from Tasks & Planning. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
 
 ## Approved expansion target
 
@@ -33,6 +33,8 @@ python -m http.server 8000
 ```
 
 Then open `http://localhost:8000`. No server package is included in this repository.
+
+LifyTrack stores data in this browser's `localStorage`, scoped to the exact origin and browser profile. Localhost and a Netlify deployment (including different ports, domains, or preview URLs) have separate data; use Settings to export and import a backup when moving between them. Private browsing or browser settings that clear site data can also remove local data.
 
 Run the automated test suite with Node.js:
 

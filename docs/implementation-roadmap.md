@@ -42,15 +42,16 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 - Route tests cover all six routes, unknown-route fallback, removed standalone routes and Budget route, direct hash navigation, and active navigation.
 - Settings tests cover defaults, valid options, persistence, and Monday–Sunday productivity independence.
+- Automated Settings persistence coverage verifies that changing preferences preserves task, note, and transaction records. Final manual checks must verify import/export/clear feedback and settings controls at mobile and desktop widths.
 - Migration tests cover every existing collection and sample flag, legacy budgets/goals, old task IDs and events, malformed input, and failed writes without destroying the readable v1 value.
 - Import/export tests cover valid round trips, malformed/unsupported files, validation failures, and explicit replacement semantics.
 - Keyboard tests cover navigation disclosure, route selection, focus visibility, and Settings controls.
 
 ## Phase 2 — Tasks & Planning and shared calendar activity
 
-**Status:** Tasks & Planning is implemented with task CRUD, recurrence, and day/week/month views. The standalone Calendar page has been removed under ADR 0007. Shared appointment data and derived activity remain visible in Dashboard and Tasks timelines; appointment CRUD is not currently exposed in the interface.
+**Status:** Tasks & Planning is implemented with task and appointment CRUD, recurrence, and day/week/month views. The standalone Calendar page has been removed under ADR 0007. Shared appointment data and derived activity remain visible in Dashboard and Tasks planning.
 
-**Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Provide day, week, and month planning, date navigation, and chronological task/appointment activity. Render task occurrences from task source records and appointments from their existing collection. Support the planning week-start preference without changing productivity's fixed Monday–Sunday definition.
+**Grouped work:** Improve task create/edit/list flows with priority and recurrence controls using the existing domain support. Provide day, week, and month planning, date navigation, and chronological task/appointment activity. Render task occurrences from task source records and appointments from their existing collection; provide validated appointment create/edit/delete controls using the shared appointment domain. Support the planning week-start preference without changing productivity's fixed Monday–Sunday definition.
 
 **Tests and verification:**
 
@@ -58,6 +59,7 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 - Completion/reopening history remains append-only and shared between Tasks & Planning and Dashboard.
 - Daily/weekly/monthly recurrence boundaries, month-end clamping, local date handling, and daylight-saving transitions.
 - Shared calendar event derivation preserves task/appointment coexistence, appointment records, and empty states.
+- Appointment create/edit/delete actions preserve unrelated and real appointment records; retired sample appointment cleanup is precise and persists without reseeding.
 - Keyboard and responsive checks for day/week/month planning views and task interactions.
 
 ## Phase 3 — Notes and finding saved information

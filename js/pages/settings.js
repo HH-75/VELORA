@@ -32,6 +32,7 @@ function setFeedback(feedback, message = "", isError = false) {
   feedback.classList.toggle("state-error", isError);
   feedback.classList.toggle("state-success", Boolean(message) && !isError);
   feedback.setAttribute("role", isError ? "alert" : "status");
+  feedback.setAttribute("aria-live", isError ? "assertive" : "polite");
 }
 
 function downloadData(state) {
@@ -41,10 +42,16 @@ function downloadData(state) {
   link.href = url;
   link.download = "lifytrack-gegevens-" + new Date().toISOString().slice(0, 10) + ".json";
   link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  try {
+    document.body.append(link);
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  } finally {
+    link.remove();
+  }
 }
 
 export function renderSettings(initialState, saveState, { parseImport, clearData }) {
@@ -63,9 +70,20 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
 
     const preferencePanel = createElement("section", "settings-panel");
     preferencePanel.setAttribute("aria-labelledby", "settings-preferences-heading");
-    const preferenceHeading = createElement("h2", "task-panel-title", "Voorkeuren");
+    const preferenceHeader = createElement("div", "settings-panel-heading");
+    const preferenceMark = createElement("span", "settings-panel-mark", "⚙");
+    preferenceMark.setAttribute("aria-hidden", "true");
+    const preferenceCopy = createElement("div", "settings-panel-copy");
+    preferenceCopy.append(
+      createElement("p", "eyebrow", "PERSOONLIJK"),
+      createElement("h2", "task-panel-title", "Voorkeuren"),
+      createElement("p", "settings-panel-description", "Kies hoe datums, tijden en planning in LifyTrack worden weergegeven.")
+    );
+    preferenceHeader.append(preferenceMark, preferenceCopy);
+    const preferenceHeading = preferenceCopy.querySelector("h2");
     preferenceHeading.id = "settings-preferences-heading";
     const form = createElement("form", "settings-form");
+    form.noValidate = true;
 
     const dateFormat = createSelect("settings-date-format", "Datumnotatie", preferences.dateFormat, [
       ["DD/MM/YYYY", "DD/MM/JJJJ"],
@@ -83,6 +101,8 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
       ["comfortable", "Ruim"],
       ["compact", "Compact"]
     ]);
+    weekStart.field.append(createElement("small", "settings-field-help", "Dit beïnvloedt de weekweergave bij Taken & Planning."));
+    density.field.append(createElement("small", "settings-field-help", "De compacte stand vermindert de ruimte tussen onderdelen."));
     const actions = createElement("div", "settings-actions");
     const saveButton = createElement("button", "task-button task-button-primary", "Voorkeuren bewaren");
     saveButton.type = "submit";
@@ -104,22 +124,39 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
         setFeedback(feedback, error.message || "De voorkeuren konden niet worden opgeslagen.", true);
       }
     });
-    preferencePanel.append(preferenceHeading, form);
+    preferencePanel.append(preferenceHeader, form);
 
     const dataPanel = createElement("section", "settings-panel");
     dataPanel.setAttribute("aria-labelledby", "settings-data-heading");
-    const dataHeading = createElement("h2", "task-panel-title", "Lokale gegevens");
+    const dataHeader = createElement("div", "settings-panel-heading");
+    const dataMark = createElement("span", "settings-panel-mark settings-panel-mark-data", "↕");
+    dataMark.setAttribute("aria-hidden", "true");
+    const dataCopy = createElement("div", "settings-panel-copy");
+    dataCopy.append(
+      createElement("p", "eyebrow", "BACK-UP"),
+      createElement("h2", "task-panel-title", "Lokale gegevens"),
+      createElement("p", "settings-panel-description", "Je gegevens blijven in deze browser. Maak een reservekopie voordat je gegevens vervangt of wist.")
+    );
+    dataHeader.append(dataMark, dataCopy);
+    const dataHeading = dataCopy.querySelector("h2");
     dataHeading.id = "settings-data-heading";
-    const dataDescription = createElement("p", "settings-description", "Je gegevens blijven in deze browser. Exporteer een reservekopie voordat je gegevens vervangt of wist.");
     const dataActions = createElement("div", "settings-data-actions");
     const exportButton = createElement("button", "task-button task-button-secondary", "Gegevens exporteren");
     exportButton.type = "button";
-    exportButton.addEventListener("click", () => downloadData(state));
+    exportButton.addEventListener("click", () => {
+      try {
+        downloadData(state);
+        setFeedback(feedback, "Reservekopie gedownload.");
+      } catch (error) {
+        setFeedback(feedback, error.message || "De reservekopie kon niet worden gedownload.", true);
+      }
+    });
 
     const importField = createElement("div", "settings-import-field");
     const importLabel = createElement("label", "task-button task-button-secondary", "Gegevens importeren");
     const importInput = createElement("input", "settings-file-input");
     importInput.type = "file";
+    importInput.id = "settings-import-file";
     importInput.accept = "application/json,.json";
     importInput.setAttribute("aria-label", "Kies een LifyTrack JSON-bestand om te importeren");
     importInput.addEventListener("change", async () => {
@@ -168,7 +205,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
       }
     });
     dataActions.append(exportButton, importLabel, clearButton);
-    dataPanel.append(dataHeading, dataDescription, dataActions);
+    dataPanel.append(dataHeader, dataActions);
 
     view.replaceChildren(feedback, preferencePanel, dataPanel);
     setFeedback(feedback, message, isError);

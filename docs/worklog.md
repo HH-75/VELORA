@@ -119,3 +119,40 @@
 - **Verification:** All 81 automated tests passed; syntax checks passed for all 35 JavaScript files under `js/` and `tests/`; `git diff --check` passed. The supplied logo copy matched the source SHA-256 and loaded at its natural 2172 × 724 aspect ratio; the 512 × 512 app icon returned HTTP 200. In a fresh isolated localhost preview, checked branding at 1672 × 941, 375 × 812, and 320 × 780. The mobile menu remained visible, the logo loaded, Settings showed the LifyTrack subtitle, and no horizontal overflow appeared. No existing browser profile or user data was accessed, reset, migrated, or overwritten.
 - **Issues and solutions:** The Python launcher was unavailable, so the preview used a temporary built-in Node.js static server without installing dependencies. The supplied logo's dark wordmark lacked contrast on the dark sidebar; the unchanged image is now placed on a subtle light rounded plate.
 - **Limitations:** Cross-browser checks in Chrome and Firefox and a real-phone check remain outstanding. No commit or push was made.
+
+## 2027-01-01 — Settings page completion
+
+- **Time:** 19:20:40 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, and the integrated browser tools.
+- **Main task:** Complete and verify Settings behavior and presentation without changing other pages or branding.
+- **Work completed:** Refined Settings panels and responsive form/action layouts to match the shared dark interface; clarified planning-week and density preferences; made status feedback announce errors and success; surfaced export failures and successful backup initiation; retained validated imports, confirmation, centralized state saving, and confirmed data clearing. Added a storage-reload regression test proving preference updates preserve task, note, and transaction records. Updated the README and roadmap.
+- **Verification:** All four focused Settings tests passed. All 35 JavaScript files passed `node --check`; `git diff --check` passed. Full suite reported 81 passing tests and one failing route-brand test that expects a logo background plate absent from the clean starting commit (the owner-approved branding has no plate). Settings preview was attempted on an isolated local server, but the integrated browser and shell could not connect to its localhost port in this sandbox, so live visual/responsive and browser interaction checks could not be completed. No browser profile or existing user data was accessed or changed.
+- **Issues and solutions:** Kept the approved logo styling untouched despite the unrelated stale route test. No workaround was made to open the existing file-origin app because that could access browser storage.
+- **Limitations:** Manual visual and interaction verification in desktop/mobile browsers remains outstanding. No commit, push, or deployment was performed.
+
+## 2027-01-01 — Retire unwanted sample appointment
+
+- **Time:** 20:20:44 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, and the integrated browser.
+- **Main task:** Remove the unwanted `sample-appointment` without affecting real appointments or other stored records, and make appointment CRUD available in Tasks & Planning.
+- **Work completed:** Removed the appointment from first-launch sample data. Added precise cleanup for only the matching ID with `isSample: true` when existing state is loaded or imported; cleanup is persisted and write failures preserve the original state. Added validated appointment create/edit/delete controls to the planning interface, with deletion confirmation and accessible form errors. Updated specification, roadmap, README, project guidance, and ADRs. Inspected the supplied JSON export read-only and left it unchanged. No browser profile or existing user data was accessed directly.
+- **Verification:** All 85 automated tests passed; JavaScript syntax checks passed for all files under `js/` and `tests/`; `git diff --check HEAD` passed. Regression tests cover seed removal, narrow persistent cleanup, failed cleanup writes, import cleanup, and preserving real/other sample appointments. An isolated local preview server started, but the integrated browser could not connect in this sandbox; the server was stopped and no browser interaction check was completed.
+- **Issues and solutions:** The prior read-only appointment timeline had no management controls despite existing domain CRUD. Added controls to Tasks & Planning and reused the existing domain and shared save callback. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Verify persistence lifecycle
+
+- **Time:** 20:25:30 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and ripgrep.
+- **Main task:** Investigate reports of data disappearing after closing and reopening LifyTrack, verify sample handling, and add persistence regression coverage.
+- **Work completed:** Traced startup through `app.js`, routing, shared synchronous saves, storage validation/migration, and sample initialization. Added tests for same-storage close/reopen across all record collections, saved user data alongside sample records, existing records with a false sample flag, and edit/delete followed by another reload. Updated README to explain that localStorage is scoped to the exact origin and browser profile. No normal startup path overwrites valid current data; invalid or corrupted state remains intact and displays an error. The previously implemented exact-match sample-appointment cleanup remains unchanged.
+- **Verification:** All 88 automated tests passed; JavaScript syntax checks passed for all files under `js/` and `tests/`; `git diff --check HEAD` passed. No browser profile or live user storage was accessed, reset, or modified.
+- **Issues and solutions:** No same-origin persistence defect was reproduced in the storage lifecycle. Localhost and Netlify use separate origins and therefore separate localStorage; private mode or browser site-data clearing can also explain apparent loss. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Netlify persistence confirmation
+
+- **Time:** 20:32:42 CET, recorded while reviewing the owner-reported test.
+- **Tools:** Owner-reported Netlify deployment and browser; Copilot SDK in VS Code, Node.js, PowerShell, and Git for the final review and checks.
+- **Main task:** Review pending Settings, storage, and sample appointment changes and record the real-world persistence result.
+- **Work completed:** The owner created a task named `TEST PERSISTENCE` on the Netlify deployment, fully closed and reopened the browser using the same URL and browser profile, and confirmed the task remained present. Reviewed the complete uncommitted diff; the pending work contains the Settings improvements, sample appointment cleanup and management, and persistence regression coverage. No data reset, image change, or unrelated application change was found.
+- **Verification:** Owner-reported close/reopen check succeeded. Automated tests, JavaScript syntax checks, and `git diff --check` were rerun during this review.
+- **Issues and solutions:** None reported. No commits, pushes, or deployments were made.

@@ -78,8 +78,10 @@ test("the LifyTrack brand assets and metadata are wired without distorting the l
   assert.equal(icon.readUInt32BE(16), 512);
   assert.equal(icon.readUInt32BE(20), 512);
   assert.match(css, /\.logo\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s);
-  assert.match(css, /\.brand\s*\{[^}]*width:\s*min\(100%,\s*190px\)/s);
-  assert.match(css, /\.brand\s*\{[^}]*background:\s*#f1edfc/s);
+  const brandRule = css.match(/\.brand\s*\{([^}]*)\}/)?.[1];
+  assert.ok(brandRule);
+  assert.match(brandRule, /width:\s*min\(100%,\s*190px\)/);
+  assert.doesNotMatch(brandRule, /(?:^|[;\s])(?:background(?:-[\w-]+)?|border(?:-[\w-]+)?|box-shadow)\s*:/);
   assert.match(css, /\.brand\s*\{\s*width:\s*min\(190px,\s*55vw\)/s);
   assert.doesNotMatch(html, /brand-mark|brand-name/);
 });

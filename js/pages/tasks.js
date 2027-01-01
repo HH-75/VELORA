@@ -12,6 +12,11 @@ import {
 import { getCalendarEvents } from "../domain/calendar.js";
 import { calculateProductivity } from "../domain/statistics.js";
 import {
+  createAppointment,
+  deleteAppointment,
+  updateAppointment
+} from "../domain/appointments.js";
+import {
   appendOccurrenceEvent,
   createTask,
   deleteTask,
@@ -236,6 +241,63 @@ function createTaskEditor(state, groups, currentEditingId, initialGroupId, onSub
       recurrence: recurrence.input.value,
       groupId: group.input.value === UNGROUPED_TASK_GROUP.id ? null : group.input.value
     });
+  });
+  panel.append(heading, form);
+  dialog.append(panel);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    onClose();
+  });
+  return dialog;
+}
+
+function createAppointmentEditor(state, currentEditingId, initialDate, errorMessage, onSubmit, onClose) {
+  const dialog = createElement("dialog", "task-editor-dialog");
+  dialog.setAttribute("aria-labelledby", "appointment-editor-heading");
+  const panel = createElement("section", "task-panel task-editor");
+  const heading = createElement("h2", "task-panel-title", currentEditingId ? "Afspraak aanpassen" : "Nieuwe afspraak");
+  heading.id = "appointment-editor-heading";
+  const form = createElement("form", "task-form");
+  form.noValidate = true;
+  const appointment = currentEditingId
+    ? state.appointments.find((item) => item.id === currentEditingId)
+    : null;
+  const field = (labelText, id, type, value) => {
+    const wrap = createElement("div", "task-form-field");
+    const label = createElement("label", "", labelText);
+    label.htmlFor = id;
+    const input = document.createElement("input");
+    input.className = "task-input";
+    input.id = id;
+    input.name = id;
+    input.type = type;
+    input.value = value ?? "";
+    wrap.append(label, input);
+    return { wrap, input };
+  };
+  const title = field("Afspraak", "appointment-title", "text", appointment?.title ?? "");
+  title.input.required = true;
+  title.input.autocomplete = "off";
+  const date = field("Datum", "appointment-date", "date", appointment?.date ?? initialDate);
+  date.input.required = true;
+  const time = field("Tijd", "appointment-time", "time", appointment?.time ?? "");
+  time.input.required = true;
+  const feedback = createElement("p", "task-feedback appointment-form-feedback", errorMessage);
+  feedback.setAttribute("role", "alert");
+  feedback.hidden = !errorMessage;
+  form.append(title.wrap, date.wrap, time.wrap, feedback);
+
+  const actions = createElement("div", "task-form-actions");
+  const submit = createElement("button", "task-button task-button-primary", currentEditingId ? "Bewaren" : "Afspraak toevoegen");
+  submit.type = "submit";
+  const cancel = createElement("button", "task-button task-button-secondary", "Annuleren");
+  cancel.type = "button";
+  cancel.addEventListener("click", onClose);
+  actions.append(submit, cancel);
+  form.append(actions);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    onSubmit({ title: title.input.value, date: date.input.value, time: time.input.value });
   });
   panel.append(heading, form);
   dialog.append(panel);
@@ -556,7 +618,12 @@ function createTimelinePanel(state, date, actions, titleText = "Dagplanning") {
   panel.setAttribute("aria-labelledby", "tasks-timeline-heading");
   const title = createElement("h2", "tasks-panel-title", titleText);
   title.id = "tasks-timeline-heading";
-  panel.append(title);
+  const heading = createElement("div", "tasks-timeline-heading");
+  const addAppointment = createElement("button", "tasks-small-add-button", "Afspraak toevoegen");
+  addAppointment.type = "button";
+  addAppointment.addEventListener("click", () => actions.addAppointment(date));
+  heading.append(title, addAppointment);
+  panel.append(heading);
   const events = getCalendarEvents(state, date, date).get(date) ?? [];
   const list = createElement("ol", "tasks-timeline-list");
   if (!events.length) {
@@ -590,7 +657,19 @@ function createTimelinePanel(state, date, actions, titleText = "Dagplanning") {
         item.append(time, marker, copy, checkbox, edit);
       } else {
         copy.append(createElement("span", "tasks-timeline-title", event.title));
-        item.append(time, marker, copy);
+        const appointmentActions = createElement("div", "tasks-appointment-actions");
+        const edit = createElement("button", "tasks-icon-button", "");
+        edit.type = "button";
+        edit.setAttribute("aria-label", `Afspraak bewerken: ${event.title}`);
+        edit.append(createIcon("edit"));
+        edit.addEventListener("click", () => actions.editAppointment(event.id));
+        const remove = createElement("button", "tasks-icon-button is-danger", "");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Afspraak verwijderen: ${event.title}`);
+        remove.append(createIcon("trash"));
+        remove.addEventListener("click", () => actions.deleteAppointment(event.id));
+        appointmentActions.append(edit, remove);
+        item.append(time, marker, copy, appointmentActions);
       }
       list.append(item);
     }
@@ -599,7 +678,7 @@ function createTimelinePanel(state, date, actions, titleText = "Dagplanning") {
   return panel;
 }
 
-function createDateControls(title, date, onPrevious, onNext, onToday, onAddTask) {
+function createDateControls(title, date, onPrevious, onNext, onToday, onAddTask, onAddAppointment = null) {
   const header = createElement("div", "tasks-planning-heading");
   const copy = createElement("div", "tasks-planning-copy");
   copy.append(createElement("h2", "tasks-panel-title", title));
@@ -623,6 +702,12 @@ function createDateControls(title, date, onPrevious, onNext, onToday, onAddTask)
   add.prepend(createIcon("plus"));
   add.addEventListener("click", onAddTask);
   controls.append(previous, today, next, add);
+  if (onAddAppointment) {
+    const addAppointment = createElement("button", "task-button task-button-secondary tasks-add-appointment-button", "Afspraak toevoegen");
+    addAppointment.type = "button";
+    addAppointment.addEventListener("click", onAddAppointment);
+    controls.append(addAppointment);
+  }
   header.append(copy, controls);
   return header;
 }
@@ -656,7 +741,8 @@ function createWeekPlanning(state, selectedDate, actions) {
     () => actions.setDate(addLocalDays(selectedDate, -7), "week"),
     () => actions.setDate(addLocalDays(selectedDate, 7), "week"),
     actions.goToday,
-    actions.add
+    actions.add,
+    () => actions.addAppointment(selectedDate)
   ));
   const events = getCalendarEvents(state, range.start, range.end);
   const grid = createElement("div", "tasks-week-grid");
@@ -680,7 +766,10 @@ function createWeekPlanning(state, selectedDate, actions) {
         taskButton.addEventListener("click", () => actions.edit(event.taskId));
         item.append(taskButton);
       } else {
-        item.append(createElement("span", "tasks-week-event-title", event.title));
+        const appointmentButton = createElement("button", "tasks-week-event-title", event.title);
+        appointmentButton.type = "button";
+        appointmentButton.addEventListener("click", () => actions.editAppointment(event.id));
+        item.append(appointmentButton);
       }
       if (event.time) item.append(createElement("span", "tasks-week-event-time", formatLocalTime(event.time, state.settings.timeFormat)));
       list.append(item);
@@ -704,7 +793,8 @@ function createMonthPlanning(state, selectedDate, actions) {
     () => actions.setDate(addLocalMonths(selectedDate, -1), "month"),
     () => actions.setDate(addLocalMonths(selectedDate, 1), "month"),
     actions.goToday,
-    actions.add
+    actions.add,
+    () => actions.addAppointment(selectedDate)
   ));
   const labels = createElement("div", "tasks-month-weekdays");
   for (const label of getWeekdayLabels(state.settings.firstDayOfWeek)) labels.append(createElement("span", "", label));
@@ -738,7 +828,11 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
   let selectedDate = getToday();
   let selectedGroupId = getTaskGroups(state)[0]?.id ?? UNGROUPED_TASK_GROUP.id;
   let editingId = state.tasks.some((task) => task.id === initialEditingId) ? initialEditingId : null;
+  let editingAppointmentId = null;
   let addingTask = false;
+  let addingAppointment = false;
+  let appointmentError = "";
+  let appointmentInitialDate = selectedDate;
   let groupFormMode = null;
   const view = createElement("div", "tasks-view");
   const feedback = createElement("p", "task-feedback");
@@ -761,6 +855,9 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
   const editTask = (taskId) => {
     editingId = taskId;
     addingTask = false;
+    addingAppointment = false;
+    editingAppointmentId = null;
+    appointmentError = "";
     render();
     document.querySelector("#task-title")?.focus();
   };
@@ -780,6 +877,33 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
       render(nextState);
     } catch (error) {
       render(state, error.message || "De taak kon niet worden verwijderd.");
+    }
+  };
+
+  const editAppointment = (appointmentId) => {
+    editingAppointmentId = appointmentId;
+    addingAppointment = false;
+    addingTask = false;
+    editingId = null;
+    render();
+    document.querySelector("#appointment-title")?.focus();
+  };
+
+  const removeAppointment = async (appointmentId) => {
+    const appointment = state.appointments.find((item) => item.id === appointmentId);
+    if (!appointment) return;
+    const confirmed = await requestConfirmation({
+      title: "Afspraak verwijderen?",
+      message: "Deze afspraak wordt uit je planning verwijderd.",
+      confirmLabel: "Afspraak verwijderen"
+    });
+    if (!confirmed) return;
+    try {
+      const nextState = { ...state, appointments: deleteAppointment(state.appointments, appointmentId) };
+      saveState(nextState);
+      render(nextState);
+    } catch (error) {
+      render(state, error.message || "De afspraak kon niet worden verwijderd.");
     }
   };
 
@@ -807,8 +931,22 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
       add: () => {
         editingId = null;
         addingTask = true;
+        addingAppointment = false;
+        editingAppointmentId = null;
+        appointmentError = "";
         render();
       },
+      addAppointment: (date) => {
+        editingId = null;
+        addingTask = false;
+        editingAppointmentId = null;
+        addingAppointment = true;
+        appointmentError = "";
+        appointmentInitialDate = date ?? selectedDate;
+        render();
+      },
+      editAppointment,
+      deleteAppointment: removeAppointment,
       edit: editTask,
       delete: removeTask,
       toggle: setTaskCompletion,
@@ -930,11 +1068,44 @@ export function renderTasks(initialState, saveState, initialEditingId = null) {
         document.querySelector(".tasks-add-task-button, .tasks-small-add-button")?.focus();
       },
     );
-    view.replaceChildren(controls, tabs, feedback, workspace, dialog);
+    const appointmentDialog = createAppointmentEditor(
+      state,
+      editingAppointmentId,
+      appointmentInitialDate,
+      appointmentError,
+      (values) => {
+        try {
+          const appointments = editingAppointmentId
+            ? updateAppointment(state.appointments, editingAppointmentId, values)
+            : createAppointment(state.appointments, values);
+          const nextState = { ...state, appointments };
+          saveState(nextState);
+          editingAppointmentId = null;
+          addingAppointment = false;
+          appointmentError = "";
+          render(nextState);
+        } catch (error) {
+          appointmentError = error.message || "De afspraak kon niet worden opgeslagen.";
+          render(state);
+        }
+      },
+      () => {
+        editingAppointmentId = null;
+        addingAppointment = false;
+        appointmentError = "";
+        render();
+        document.querySelector(".tasks-add-appointment-button, .tasks-small-add-button")?.focus();
+      }
+    );
+    view.replaceChildren(controls, tabs, feedback, workspace, dialog, appointmentDialog);
     setFeedback(feedback, message);
     if (editingId || addingTask) {
       dialog.showModal();
       if (!message) dialog.querySelector("#task-title")?.focus();
+    }
+    if (editingAppointmentId || addingAppointment) {
+      appointmentDialog.showModal();
+      if (!message) appointmentDialog.querySelector("#appointment-title")?.focus();
     }
     if (focusActiveTab) view.querySelector(`[data-tab="${activeTab}"]`)?.focus();
   }
