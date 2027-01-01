@@ -27,7 +27,7 @@ function numberValue(value, label) {
 
 export function isEuroSavingsGoal(goal) {
   const unit = String(goal?.unit ?? "").trim().toLocaleLowerCase("nl-BE");
-  return EURO_UNITS.has(unit);
+  return EURO_UNITS.has(unit) || (!unit && goal?.category === "financial");
 }
 
 export function normalizeGoalSavingsTransactionInput(input) {

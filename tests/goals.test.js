@@ -27,6 +27,16 @@ test("goal progress handles zero targets and caps values above target", () => {
   assert.equal(getGoalProgress({ currentValue: 20, targetValue: 10 }).percentage, 100);
 });
 
+test("savings actions recognize euro units and unitless financial goals only", () => {
+  for (const unit of ["€", "EUR", "euro", "euros", "euro's"]) {
+    assert.equal(isEuroSavingsGoal({ category: "personal", unit }), true);
+  }
+  assert.equal(isEuroSavingsGoal({ category: "financial" }), true);
+  assert.equal(isEuroSavingsGoal({ category: "financial", unit: " " }), true);
+  assert.equal(isEuroSavingsGoal({ category: "financial", unit: "USD" }), false);
+  assert.equal(isEuroSavingsGoal({ category: "personal" }), false);
+});
+
 test("goal validation rejects negative values, unsupported categories and invalid dates", () => {
   assert.throws(() => normalizeGoalInput({ title: "", currentValue: 0, targetValue: 1 }), /titel/);
   assert.throws(() => normalizeGoalInput({ title: "Doel", currentValue: -1, targetValue: 1 }), /huidige waarde/);
@@ -99,6 +109,29 @@ test("legacy euro goals without transaction history remain compatible", () => {
   assert.equal(updated.savingsTransactions[0].amountCents, 1);
   assert.equal("description" in updated.savingsTransactions[0], false);
   assert.equal(isEuroSavingsGoal({ ...legacyGoal, unit: "boeken" }), false);
+});
+
+test("unitless financial goals accept deposits without losing existing history", () => {
+  const previousTransaction = {
+    id: "old-deposit",
+    type: "deposit",
+    amountCents: 2000,
+    date: "2026-12-31"
+  };
+  const goal = {
+    id: "unitless-savings-goal",
+    title: "Noodfonds",
+    category: "financial",
+    currentValue: 20,
+    targetValue: 100,
+    savingsTransactions: [previousTransaction]
+  };
+  const updated = addGoalSavings([goal], goal.id, { amount: "2,50" })[0];
+
+  assert.equal(getGoalSavingsBalanceCents(updated), 2250);
+  assert.equal(updated.currentValue, 22.5);
+  assert.deepEqual(updated.savingsTransactions[0], previousTransaction);
+  assert.equal(updated.savingsTransactions.length, 2);
 });
 
 test("goal modal wires submit and cancel actions explicitly", async () => {

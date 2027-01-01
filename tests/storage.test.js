@@ -42,6 +42,8 @@ test("sample data is initialized once and is not restored after its records are 
   assert.equal(first.schemaVersion, 2);
   assert.equal(first.sampleDataLoaded, true);
   assert.deepEqual(first.appointments, []);
+  assert.equal(first.goals.find((goal) => goal.id === "sample-goal").category, "financial");
+  assert.equal(first.goals.find((goal) => goal.id === "sample-goal").unit, "EUR");
   assert.deepEqual(createStorage(backing).load(), first);
   assert.deepEqual(JSON.parse(backing.read()), first);
   first.tasks = [];
@@ -61,6 +63,19 @@ test("existing valid user state is loaded without seeding samples even when its 
   const state = createEmptyState(false);
   state.tasks = [{
     id: "user-task", title: "Bewaarde taak", dueDate: "2027-01-02", priority: "normal", recurrence: "none"
+  }];
+  state.goals = [{
+    id: "sample-goal",
+    title: "Spaardoel",
+    currentValue: 240,
+    targetValue: 600,
+    isSample: true,
+    savingsTransactions: [{
+      id: "saved-deposit",
+      type: "deposit",
+      amountCents: 1000,
+      date: "2026-12-31"
+    }]
   }];
   const original = JSON.stringify(state);
   const backing = fakeStorage(original);

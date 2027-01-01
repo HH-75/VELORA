@@ -22,7 +22,7 @@ export function createSampleState(now = new Date()) {
       { id: "sample-expense", description: "Dagelijkse uitgaven", type: "expense", amountCents: 2450, date: today, category: "Dagelijks", isSample: true }
     ],
     budgets: [{ id: "sample-budget", month, amountCents: 120000, isSample: true }],
-    goals: [{ id: "sample-goal", title: "Spaardoel", currentValue: 240, targetValue: 600, isSample: true }],
+    goals: [{ id: "sample-goal", title: "Spaardoel", currentValue: 240, targetValue: 600, category: "financial", unit: "EUR", isSample: true }],
     settings: { firstDayOfWeek: 1, dateFormat: "DD/MM/YYYY", timeFormat: "24h" }
   };
 }

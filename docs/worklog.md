@@ -192,3 +192,12 @@
 - **Work completed:** The owner-provided read-only diagnostic showed both v1 transactions lack `description` and have no alternate text fields. V1 validation now accepts these records only after recoverable descriptions are normalized: usable `name`, `title`, `label`, or `memo` text is preferred; otherwise the transaction receives `Onbekende transactie`. All other record fields remain intact. The migration keeps the original v1 value and writes v2 only after the full migrated state validates. Added regression coverage for both missing-description transactions, alternative description fields, reload, and failed writes. Documented this migration rule in the specification.
 - **Verification:** All 95 automated tests passed; JavaScript syntax checks passed for all files under `js/` and `tests/`; `git diff --check` passed. The affected local preview remained stopped and no browser data was migrated or modified.
 - **Issues and solutions:** The prior validation reused the v2-required description rule for v1 records, rejecting otherwise recoverable transaction records. Normalizing descriptions at the v1 migration boundary preserves the transaction records without weakening v2 validation. No commit, push, or deployment was made.
+
+## 2027-01-01 — Enable savings actions for unitless financial goals
+
+- **Time:** 22:12 CET, provided with the task.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and workspace file tools.
+- **Main task:** Enable savings transactions on financial-category goals without a unit, while preserving explicit euro and non-euro behavior and existing stored goals.
+- **Work completed:** Extended the shared euro-savings eligibility rule to treat a missing/blank unit on a financial-category goal as EUR; explicit non-euro units remain ineligible. Added `financial` and `EUR` metadata to the first-launch sample savings goal. Added regression tests for recognized euro units, unitless financial goals, explicit non-euro and nonfinancial goals, sample metadata, and unchanged previously saved goal data including its savings history.
+- **Verification:** All 97 automated tests passed. JavaScript syntax checks passed for all 35 files under `js/` and `tests/`; `git diff --check` passed.
+- **Issues and solutions:** No storage or migration changes were needed; existing saved records continue to load unchanged. No commit, push, or deployment was made.
