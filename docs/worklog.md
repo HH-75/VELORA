@@ -156,3 +156,21 @@
 - **Work completed:** The owner created a task named `TEST PERSISTENCE` on the Netlify deployment, fully closed and reopened the browser using the same URL and browser profile, and confirmed the task remained present. Reviewed the complete uncommitted diff; the pending work contains the Settings improvements, sample appointment cleanup and management, and persistence regression coverage. No data reset, image change, or unrelated application change was found.
 - **Verification:** Owner-reported close/reopen check succeeded. Automated tests, JavaScript syntax checks, and `git diff --check` were rerun during this review.
 - **Issues and solutions:** None reported. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Notes visual refinement
+
+- **Time:** 20:45:12 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, and workspace file tools.
+- **Main task:** Visually refine the Notes page using the supplied reference while preserving its functionality, branding, and data.
+- **Work completed:** Updated Notes-scoped styles for the three-panel layout, folder navigation, card hierarchy, editor and formatting toolbar, scroll behavior, and responsive breakpoints. No Notes logic, data, branding, or other page styles were changed.
+- **Verification:** All 88 automated tests passed, including existing Notes CRUD, folder, formatting, and persistence coverage. JavaScript syntax checks passed for all 35 JavaScript files; `git diff --check` passed.
+- **Issues and solutions:** The isolated local server could not be reached by the integrated browser, so a rendered screenshot and manual Notes interaction/responsive check could not be completed. No user browser profile or stored data was accessed. No commits, pushes, or deployments were made.
+
+## 2027-01-01 — Notes editor and overview refinements
+
+- **Time:** 20:58:11 CET, verified from the local system clock.
+- **Tools:** Copilot SDK in VS Code, Node.js, PowerShell, Git, ripgrep, and workspace file tools.
+- **Main task:** Clarify the Notes editor and refine its cards, toolbar, icon controls, and sparse overview without changing stored data.
+- **Work completed:** Labeled the editable note text and read-only rendered preview distinctly, added explanatory copy and separated preview styling. Grouped formatting actions by purpose and added tooltips while retaining accessible names for icon-only controls. Added existing folder/sample metadata to cards and a compact overview using actual visible-note, folder, and pinned counts when three or fewer notes are shown. Confirmed the note model has no creation or modification timestamps, so no dates or schema fields were added.
+- **Verification:** All 88 automated tests passed; JavaScript syntax checks passed for all 35 files; `git diff --check` passed. No new browser screenshot or manual UI check was performed.
+- **Issues and solutions:** None. No localStorage keys, schemas, note records, branding, or other pages were changed. No commits, pushes, or deployments were made.

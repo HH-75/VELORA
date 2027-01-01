@@ -29,6 +29,11 @@ function createButton(label, className, action) {
   return button;
 }
 
+function labelIconButton(button, label) {
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
 function createNotesHeaderToolbar(search, onSearch) {
   const toolbar = createElement("div", "notes-header-toolbar");
   const field = createElement("label", "notes-search-field");
@@ -162,25 +167,43 @@ function createFormattingToolbar(input, onInput) {
   const toolbar = createElement("div", "notes-format-toolbar");
   toolbar.setAttribute("role", "toolbar");
   toolbar.setAttribute("aria-label", "Tekstopmaak");
-  const actions = [
-    ["Vet", () => insertAtSelection(input, "**", "**")],
-    ["Cursief", () => insertAtSelection(input, "*", "*")],
-    ["Onderstrepen", () => insertAtSelection(input, "__", "__")],
-    ["Kop 1", () => prefixCurrentLine(input, "# ")],
-    ["Kop 2", () => prefixCurrentLine(input, "## ")],
-    ["Opsomming", () => prefixCurrentLine(input, "- ")],
-    ["Checklist", () => prefixCurrentLine(input, "- [ ] ")],
-    ["Link invoegen", () => insertLinkAtSelection(input)]
+  const groups = [
+    {
+      label: "Tekenopmaak",
+      actions: [
+        ["Vet", () => insertAtSelection(input, "**", "**")],
+        ["Cursief", () => insertAtSelection(input, "*", "*")],
+        ["Onderstrepen", () => insertAtSelection(input, "__", "__")]
+      ]
+    },
+    {
+      label: "Koppen en lijsten",
+      actions: [
+        ["Kop 1", () => prefixCurrentLine(input, "# ")],
+        ["Kop 2", () => prefixCurrentLine(input, "## ")],
+        ["Opsomming", () => prefixCurrentLine(input, "- ")],
+        ["Checklist", () => prefixCurrentLine(input, "- [ ] ")]
+      ]
+    },
+    {
+      label: "Links",
+      actions: [["Link invoegen", () => insertLinkAtSelection(input)]]
+    }
   ];
-  for (const [label, insert] of actions) {
-    const button = createButton(label, "notes-format-button");
-    button.setAttribute("aria-label", label);
-    button.addEventListener("mousedown", (event) => event.preventDefault());
-    button.addEventListener("click", () => {
-      insert();
-      onInput();
-    });
-    toolbar.append(button);
+  for (const group of groups) {
+    const groupElement = createElement("div", "notes-format-group");
+    groupElement.setAttribute("role", "group");
+    groupElement.setAttribute("aria-label", group.label);
+    for (const [label, insert] of group.actions) {
+      const button = createButton(label, "notes-format-button");
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", () => {
+        insert();
+        onInput();
+      });
+      groupElement.append(button);
+    }
+    toolbar.append(groupElement);
   }
   return toolbar;
 }
@@ -216,7 +239,7 @@ function createFolderPanel(state, activeFolder, editingFolderId, onFolderSelect,
   const title = createElement("h2", "task-panel-title", "Mappen");
   title.id = "notes-folders-heading";
   const addFolder = createButton("+", "notes-add-folder", "add-folder");
-  addFolder.setAttribute("aria-label", "Map toevoegen");
+  labelIconButton(addFolder, "Map toevoegen");
   addFolder.addEventListener("click", () => onFolderForm("new"));
   heading.append(title, addFolder);
   panel.append(heading);
@@ -248,10 +271,10 @@ function createFolderPanel(state, activeFolder, editingFolderId, onFolderSelect,
     if (storedFolder) {
       const actions = createElement("div", "notes-folder-actions");
       const edit = createButton("⋯", "notes-folder-action");
-      edit.setAttribute("aria-label", "Map hernoemen: " + folder.name);
+      labelIconButton(edit, "Map hernoemen: " + folder.name);
       edit.addEventListener("click", () => onFolderEdit(folder.id));
       const remove = createButton("×", "notes-folder-action");
-      remove.setAttribute("aria-label", "Map verwijderen: " + folder.name);
+      labelIconButton(remove, "Map verwijderen: " + folder.name);
       remove.addEventListener("click", () => onFolderDelete(folder.id));
       actions.append(edit, remove);
       row.append(actions);
@@ -269,17 +292,17 @@ function createFolderPanel(state, activeFolder, editingFolderId, onFolderSelect,
   return panel;
 }
 
-function createNoteCard(note, selected, viewMode, onSelect, onPin, onDelete) {
+function createNoteCard(note, folderName, selected, viewMode, onSelect, onPin, onDelete) {
   const card = createElement("article", "note-card");
   card.classList.toggle("is-selected", selected);
   card.classList.toggle("is-pinned", note.isPinned === true);
   const header = createElement("div", "note-card-header");
   const open = createButton("", "note-card-open");
-  open.setAttribute("aria-label", "Notitie openen: " + note.title);
+  labelIconButton(open, "Notitie openen: " + note.title);
   open.setAttribute("aria-pressed", String(selected));
   open.append(createElement("h3", "note-record-title", note.title));
   const pin = createButton(note.isPinned ? "◆" : "◇", "note-card-pin");
-  pin.setAttribute("aria-label", note.isPinned ? "Notitie losmaken: " + note.title : "Notitie vastzetten: " + note.title);
+  labelIconButton(pin, note.isPinned ? "Notitie losmaken: " + note.title : "Notitie vastzetten: " + note.title);
   pin.setAttribute("aria-pressed", String(note.isPinned === true));
   pin.addEventListener("click", (event) => { event.stopPropagation(); onPin(note.id); });
   header.append(open, pin);
@@ -287,11 +310,38 @@ function createNoteCard(note, selected, viewMode, onSelect, onPin, onDelete) {
   renderFormattedContent(excerpt, note.body);
   open.addEventListener("click", () => onSelect(note.id));
   const remove = createButton("×", "note-card-delete");
-  remove.setAttribute("aria-label", "Notitie verwijderen: " + note.title);
+  labelIconButton(remove, "Notitie verwijderen: " + note.title);
   remove.addEventListener("click", (event) => { event.stopPropagation(); onDelete(note.id); });
-  card.append(header, excerpt, remove);
+  const metadata = createElement("div", "note-card-metadata");
+  if (folderName) metadata.append(createElement("span", "note-card-meta note-card-folder", folderName));
+  if (note.isSample === true) metadata.append(createElement("span", "note-card-meta note-card-sample", "Voorbeeld"));
+  card.append(header, excerpt);
+  if (metadata.childElementCount) card.append(metadata);
+  card.append(remove);
   card.dataset.view = viewMode;
   return card;
+}
+
+function createNotesOverview(state, visibleCount) {
+  const summary = createElement("section", "notes-collection-summary");
+  summary.setAttribute("aria-label", "Notitieoverzicht");
+  summary.append(createElement("h3", "notes-collection-title", "Overzicht"));
+  const metrics = createElement("div", "notes-collection-metrics");
+  const values = [
+    ["In beeld", visibleCount],
+    ["Mappen", state.noteFolders.length],
+    ["Gepind", state.notes.filter((note) => note.isPinned === true).length]
+  ];
+  for (const [label, value] of values) {
+    const metric = createElement("div", "notes-collection-metric");
+    metric.append(
+      createElement("span", "notes-collection-value", String(value)),
+      createElement("span", "notes-collection-label", label)
+    );
+    metrics.append(metric);
+  }
+  summary.append(metrics);
+  return summary;
 }
 
 function createNotesListPanel(state, activeFolder, search, viewMode, selectedId, onViewMode, onSelect, onCreate, onPin, onDelete) {
@@ -313,7 +363,7 @@ function createNotesListPanel(state, activeFolder, search, viewMode, selectedId,
   const viewSwitch = createElement("div", "notes-view-switch");
   for (const [mode, label, symbol] of [["grid", "Rasterweergave", "▦"], ["list", "Lijstweergave", "☷"]]) {
     const button = createButton(symbol, "notes-view-button");
-    button.setAttribute("aria-label", label);
+    labelIconButton(button, label);
     button.setAttribute("aria-pressed", String(viewMode === mode));
     button.addEventListener("click", () => onViewMode(mode));
     viewSwitch.append(button);
@@ -328,12 +378,16 @@ function createNotesListPanel(state, activeFolder, search, viewMode, selectedId,
         ? "Je hebt nog geen notities vastgezet."
         : "Deze map is nog leeg. Maak een notitie of kies een andere map.";
     panel.append(createEmptyState(message, "note-empty-state"));
-    return panel;
+  } else {
+    const list = createElement("div", "notes-card-list");
+    list.classList.toggle("is-list-view", viewMode === "list");
+    for (const note of notes) {
+      const folderName = state.noteFolders.find((folder) => folder.id === note.folderId)?.name;
+      list.append(createNoteCard(note, folderName, note.id === selectedId, viewMode, onSelect, onPin, onDelete));
+    }
+    panel.append(list);
   }
-  const list = createElement("div", "notes-card-list");
-  list.classList.toggle("is-list-view", viewMode === "list");
-  for (const note of notes) list.append(createNoteCard(note, note.id === selectedId, viewMode, onSelect, onPin, onDelete));
-  panel.append(list);
+  if (notes.length <= 3) panel.append(createNotesOverview(state, notes.length));
   return panel;
 }
 
@@ -348,11 +402,11 @@ function createNoteEditor(state, selectedId, creating, defaultFolder, draft, onD
   const headingActions = createElement("div", "notes-editor-actions");
   if (current) {
     const pin = createButton(current.isPinned ? "◆" : "◇", "notes-editor-icon-button");
-    pin.setAttribute("aria-label", current.isPinned ? "Notitie losmaken" : "Notitie vastzetten");
+    labelIconButton(pin, current.isPinned ? "Notitie losmaken" : "Notitie vastzetten");
     pin.setAttribute("aria-pressed", String(current.isPinned === true));
     pin.addEventListener("click", () => onPin(current.id));
     const remove = createButton("⌫", "notes-editor-icon-button");
-    remove.setAttribute("aria-label", "Notitie verwijderen");
+    labelIconButton(remove, "Notitie verwijderen");
     remove.addEventListener("click", () => onDelete(current.id));
     headingActions.append(pin, remove);
   }
@@ -386,12 +440,32 @@ function createNoteEditor(state, selectedId, creating, defaultFolder, draft, onD
   folderSelect.value = savedDraft?.folderId ?? current?.folderId ?? defaultFolder ?? "";
   const bodyInput = createElement("textarea", "notes-body-input");
   bodyInput.name = "body";
+  bodyInput.id = "notes-body";
   bodyInput.required = true;
   bodyInput.setAttribute("aria-label", "Notitie-inhoud");
   bodyInput.placeholder = "Schrijf je notitie... Gebruik de knoppen voor opmaak en checklists.";
   bodyInput.value = savedDraft?.body ?? current?.body ?? "";
+  const sourceField = createElement("div", "notes-source-field");
+  const sourceLabel = createElement("label", "notes-field-label", "Bewerkbare inhoud");
+  sourceLabel.htmlFor = bodyInput.id;
+  sourceField.append(
+    sourceLabel,
+    createElement("p", "notes-field-hint", "Je bewerkt deze tekst; de opgemaakte weergave staat hieronder."),
+    bodyInput
+  );
   const preview = createElement("div", "notes-preview");
-  preview.setAttribute("aria-label", "Voorbeeld van opgemaakte notitie");
+  preview.setAttribute("role", "region");
+  preview.setAttribute("aria-labelledby", "notes-preview-title");
+  const previewField = createElement("section", "notes-preview-field");
+  const previewHeader = createElement("div", "notes-preview-header");
+  const previewTitle = createElement("h3", "notes-preview-section-title", "Opmaakvoorbeeld");
+  previewTitle.id = "notes-preview-title";
+  previewHeader.append(previewTitle, createElement("span", "notes-preview-readonly", "Alleen lezen"));
+  previewField.append(
+    previewHeader,
+    createElement("p", "notes-field-hint", "Pas de bron hierboven aan om dit voorbeeld te wijzigen."),
+    preview
+  );
   const updatePreview = () => renderFormattedContent(preview, bodyInput.value, (lineIndex, checked) => {
     const lines = bodyInput.value.split(/\r?\n/);
     const match = /^(\s*[-*]\s+\[)([ xX])(\]\s+.*)$/.exec(lines[lineIndex] ?? "");
@@ -419,7 +493,7 @@ function createNoteEditor(state, selectedId, creating, defaultFolder, draft, onD
     cancel.addEventListener("click", onCancel);
     actions.append(cancel);
   }
-  form.append(titleField, folderSelect, toolbar, bodyInput, preview, actions);
+  form.append(titleField, folderSelect, toolbar, sourceField, previewField, actions);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     onSave(current?.id ?? null, {
