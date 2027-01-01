@@ -5,6 +5,7 @@ import { renderNotes } from "./pages/notes.js";
 import { renderFinances } from "./pages/finances.js";
 import { renderGoals } from "./pages/goals.js";
 import { renderSettings } from "./pages/settings.js";
+import { renderMiniGames } from "./pages/miniGames.js";
 
 export const routes = {
   dashboard: {
@@ -32,6 +33,11 @@ export const routes = {
     subtitle: "Stel je doelen, volg je voortgang en bereik je ambities.",
     symbol: "◎"
   },
+  "mini-games": {
+    title: "Brain Break",
+    subtitle: "Even ontspannen? Speel een kort spelletje en laad je focus weer op.",
+    symbol: "♧"
+  },
   settings: {
     title: "Instellingen",
     subtitle: "Pas LifyTrack aan en beheer je lokale gegevens.",
@@ -44,7 +50,8 @@ const pageRenderers = {
   tasks: renderTasks,
   notes: renderNotes,
   finances: renderFinances,
-  goals: renderGoals
+  goals: renderGoals,
+  "mini-games": renderMiniGames
 };
 
 export function getRouteKey(hash = "") {
@@ -70,7 +77,7 @@ function closeMobileNavigation({ focusToggle = false } = {}) {
   if (focusToggle) toggle?.focus();
 }
 
-function renderCurrentRoute(state, persistState, options, shouldFocus = false) {
+function renderCurrentRoute(state, persistState, options, memoryGameStorage, shouldFocus = false) {
   const routeKey = getRouteKey(window.location.hash);
   const route = routes[routeKey];
   updateNavigation(routeKey);
@@ -78,8 +85,11 @@ function renderCurrentRoute(state, persistState, options, shouldFocus = false) {
   document.documentElement.dataset.density = state.settings.density;
   renderRoute(route);
 
+  let cleanup = null;
   if (routeKey === "settings") {
     renderSettings(state, persistState, options);
+  } else if (routeKey === "mini-games") {
+    cleanup = pageRenderers[routeKey]?.(memoryGameStorage);
   } else {
     const query = window.location.hash.split("?")[1] ?? "";
     const taskId = routeKey === "tasks" ? new URLSearchParams(query).get("edit") : null;
@@ -87,10 +97,12 @@ function renderCurrentRoute(state, persistState, options, shouldFocus = false) {
   }
 
   if (shouldFocus) document.querySelector("#page-content")?.focus();
+  return typeof cleanup === "function" ? cleanup : () => {};
 }
 
-export function initializeRouter({ state, saveState, parseImport, clearData }) {
+export function initializeRouter({ state, saveState, parseImport, clearData, memoryGameStorage }) {
   let currentState = state;
+  let cleanupCurrentPage = () => {};
   const persistState = (nextState) => {
     saveState(nextState);
     currentState = nextState;
@@ -101,6 +113,16 @@ export function initializeRouter({ state, saveState, parseImport, clearData }) {
     return result;
   };
   const settingsOptions = { parseImport, clearData: clearCurrentData };
+  const renderCurrent = (shouldFocus = false) => {
+    cleanupCurrentPage();
+    cleanupCurrentPage = renderCurrentRoute(
+      currentState,
+      persistState,
+      settingsOptions,
+      memoryGameStorage,
+      shouldFocus
+    );
+  };
 
   if (!window.location.hash) {
     window.history.replaceState(null, "", "#/dashboard");
@@ -127,6 +149,6 @@ export function initializeRouter({ state, saveState, parseImport, clearData }) {
     }
   });
 
-  window.addEventListener("hashchange", () => renderCurrentRoute(currentState, persistState, settingsOptions, true));
-  renderCurrentRoute(currentState, persistState, settingsOptions);
+  window.addEventListener("hashchange", () => renderCurrent(true));
+  renderCurrent();
 }

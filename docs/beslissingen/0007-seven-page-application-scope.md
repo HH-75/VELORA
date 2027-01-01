@@ -1,6 +1,6 @@
 # ADR 0007: Seven-Page Application Scope
 
-**Status:** Superseded in part by ADR 0008 and ADR 0011
+**Status:** Superseded in part by ADR 0008, ADR 0011, and ADR 0012
 **Date:** 2026-12-28
 
 ## Context

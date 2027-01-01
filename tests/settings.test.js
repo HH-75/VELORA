@@ -67,6 +67,7 @@ test("updated preferences persist across storage reload without replacing user r
 
 test("settings UI exposes approved preferences and guarded local data controls", async () => {
   const source = await readFile(new URL("../js/pages/settings.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   assert.match(source, /Datumnotatie/);
   assert.match(source, /Eerste dag van de kalenderweek/);
   assert.match(source, /Gegevens exporteren/);
@@ -76,6 +77,8 @@ test("settings UI exposes approved preferences and guarded local data controls",
   assert.match(source, /De reservekopie kon niet worden gedownload/);
   assert.match(source, /settings-field-help/);
   assert.match(source, /requestConfirmation/);
+  assert.match(source, /Mini Games-records/);
   assert.match(source, /textContent/);
   assert.doesNotMatch(source, /innerHTML/);
+  assert.match(app, /memoryGameStorage\.clear\(\)/);
 });

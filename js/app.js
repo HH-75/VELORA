@@ -1,4 +1,5 @@
 import { createStorage } from "./storage.js";
+import { createMemoryGameStorage } from "./memoryGameStorage.js";
 import { initializeRouter } from "./router.js";
 import { renderErrorState, renderLoadingState } from "./ui.js";
 
@@ -7,9 +8,11 @@ if (content) renderLoadingState(content);
 
 try {
   const storage = createStorage();
+  const memoryGameStorage = createMemoryGameStorage();
   const state = storage.load();
   initializeRouter({
     state,
+    memoryGameStorage,
     saveState(nextState) {
       storage.save(nextState);
     },
@@ -17,7 +20,20 @@ try {
       return storage.parseImport(input);
     },
     clearData() {
-      return storage.clear();
+      const result = storage.clear();
+      try {
+        memoryGameStorage.clear();
+      } catch (error) {
+        const cleanupMessages = [
+          result.cleanupError?.message,
+          error instanceof Error ? error.message : "De spelrecords konden niet worden verwijderd."
+        ].filter(Boolean);
+        return {
+          state: result.state,
+          cleanupError: new Error(cleanupMessages.join(" "))
+        };
+      }
+      return result;
     }
   });
 } catch (error) {

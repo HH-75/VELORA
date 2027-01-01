@@ -13,17 +13,20 @@ The approved scope is defined in [docs/specificatie.md](docs/specificatie.md), a
 - **Notes:** Create, edit, delete, pin, search, and organize notes in folders. Browse as a list or grid; format text, headings and lists, add safe links, and manage checklists. Existing notes remain compatible and folder deletion preserves their notes.
 - **Finances:** Manage income, expenses, transactions, overall and category-specific monthly budgets. Filter transactions by month, type, and category; derive monthly/all-time totals, category spending, budget progress, and a six-month trend from source records.
 - **Goals:** Create and manage goals with category filters, search, deadlines, status, and progress tracking. Euro-denominated goals also support confirmed deposits and withdrawals with validated integer-cent transaction history; withdrawing below target returns a completed goal to in-progress.
-- **Settings:** Save date and time formats, planning week start, and display density. Export a local JSON backup, validate and confirm imports, and clear local data with confirmation and clear feedback.
+- **Mini Games:** Brain Break includes a responsive Memory Game with six randomized matching pairs, timer, attempts, progress, completion feedback, achievements, and personal-best statistics stored separately from productivity data.
+- **Settings:** Save date and time formats, planning week start, and display density. Export a productivity-data backup, validate and confirm imports, and clear productivity data plus Mini Games records with confirmation and clear feedback.
 
-The app exposes six hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, and Settings. All six pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records appear in Dashboard and Tasks & Planning schedules and can be managed from Tasks & Planning. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
+The app exposes seven hash-based destinations: Dashboard, Tasks & Planning, Notes, Finances (including budgets), Goals, Mini Games, and Settings. All seven pages are implemented. There are no standalone Calendar or Statistics pages. Shared appointment records appear in Dashboard and Tasks & Planning schedules and can be managed from Tasks & Planning. Calendar-event derivation and productivity calculations remain shared domain logic; Dashboard financial summaries and charts remain available. Mini Games scores use the separate `lifytrack.memoryGame.v1` localStorage key, are excluded from productivity backups, and are removed by the explicit Settings clear-data action. The app has no backend, package manifest, framework, or external runtime dependency. Removable sample records are loaded on first launch. The supplied LifyTrack logo and app icon, prior page-reference images, and mountain background are in `images/`.
 
 ## Approved expansion target
 
-The approved and implemented target contains six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations.
+The approved and implemented target contains seven destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. Calendar activity and statistics remain embedded in the relevant pages rather than appearing as standalone destinations. Only Memory Game is playable in Mini Games; the other game concepts remain future work.
 
 ## Standout feature
 
 Task completion and reopening are recorded as separate events. Reopening does not erase earlier completion history. The Dashboard's weekly productivity overview counts each distinct task occurrence at most once, and only when it was due and completed within that week.
+
+Brain Break offers a short memory game with validated matching rules and a personal best that persists independently from application records.
 
 ## Setup and checks
 
@@ -68,7 +71,8 @@ LifyTrack/
 ├── css/
 │   ├── styles.css
 │   ├── tasks.css
-│   └── goals.css
+│   ├── goals.css
+│   └── mini-games.css
 ├── docs/
 │   ├── specificatie.md
 │   ├── implementation-roadmap.md
@@ -83,7 +87,9 @@ LifyTrack/
 │       ├── 0007-seven-page-application-scope.md
 │       ├── 0008-combined-finances-and-budgets.md
 │       ├── 0009-notes-folders-and-formatting.md
-│       └── 0010-lifytrack-rebrand.md
+│       ├── 0010-lifytrack-rebrand.md
+│       ├── 0011-appointment-management-and-sample-cleanup.md
+│       └── 0012-mini-games-memory-game.md
 ├── images/
 │   ├── LifyTrack-logo.png
 │   ├── LifyTrack-app-icon.png
@@ -94,6 +100,7 @@ LifyTrack/
 │   ├── app.js
 │   ├── router.js
 │   ├── storage.js
+│   ├── memoryGameStorage.js
 │   ├── ui.js
 │   ├── data/
 │   │   └── sampleData.js
@@ -104,6 +111,7 @@ LifyTrack/
 │   │   ├── dates.js
 │   │   ├── finances.js
 │   │   ├── goals.js
+│   │   ├── memoryGame.js
 │   │   ├── notes.js
 │   │   ├── settings.js
 │   │   ├── statistics.js
@@ -113,6 +121,7 @@ LifyTrack/
 │       ├── dashboard.js
 │       ├── finances.js
 │       ├── goals.js
+│       ├── miniGames.js
 │       ├── notes.js
 │       ├── settings.js
 │       └── tasks.js
@@ -123,6 +132,7 @@ LifyTrack/
     ├── dashboard.test.js
     ├── finances.test.js
     ├── goals.test.js
+    ├── memoryGame.test.js
     ├── notes.test.js
     ├── router.test.js
     ├── settings.test.js

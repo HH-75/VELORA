@@ -135,7 +135,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     dataCopy.append(
       createElement("p", "eyebrow", "BACK-UP"),
       createElement("h2", "task-panel-title", "Lokale gegevens"),
-      createElement("p", "settings-panel-description", "Je gegevens blijven in deze browser. Maak een reservekopie voordat je gegevens vervangt of wist.")
+      createElement("p", "settings-panel-description", "Je gegevens blijven in deze browser. Mini Games-records staan apart en zitten niet in de reservekopie. Maak een reservekopie voordat je gegevens vervangt of wist.")
     );
     dataHeader.append(dataMark, dataCopy);
     const dataHeading = dataCopy.querySelector("h2");
@@ -187,7 +187,7 @@ export function renderSettings(initialState, saveState, { parseImport, clearData
     clearButton.addEventListener("click", async () => {
       const confirmed = await requestConfirmation({
         title: "Alle lokale gegevens wissen?",
-        message: "Dit verwijdert taken, notities, financiële gegevens, doelen en instellingen uit LifyTrack in deze browser. Deze actie kan niet ongedaan worden gemaakt.",
+        message: "Dit verwijdert taken, notities, financiële gegevens, doelen, instellingen en Mini Games-records uit LifyTrack in deze browser. Deze actie kan niet ongedaan worden gemaakt.",
         confirmLabel: "Alles wissen"
       });
       if (!confirmed) return;

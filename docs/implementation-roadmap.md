@@ -1,10 +1,10 @@
 # LifyTrack Implementation Roadmap
 
-This roadmap records implementation of the approved six-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), and [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md) while preserving the current vanilla JavaScript architecture and local data.
+This roadmap records implementation of the approved seven-destination target in [specificatie.md](specificatie.md), [ADR 0007](beslissingen/0007-seven-page-application-scope.md), [ADR 0008](beslissingen/0008-combined-finances-and-budgets.md), and [ADR 0012](beslissingen/0012-mini-games-memory-game.md) while preserving the current vanilla JavaScript architecture and local data.
 
 ## Existing foundations to preserve
 
-- Six implemented destinations with shared page state/save callbacks: Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, Goals, and Settings.
+- Seven implemented destinations: Dashboard, Tasks & Planning, Notes, combined Finances and Budgets, Goals, Mini Games, and Settings. Productivity pages share application state/save callbacks; Mini Games records use a separate validated localStorage key.
 - Tasks, append-only completion/reopening history, recurrence expansion, and local date helpers: `js/domain/tasks.js`, `js/domain/dates.js`.
 - Notes CRUD and transaction CRUD with integer cents: `js/domain/notes.js`, `js/domain/finances.js`.
 - Shared calendar-event derivation and Dashboard/Tasks planning: `js/domain/calendar.js`, `js/domain/appointments.js`.
@@ -34,13 +34,13 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 ## Phase 1 — Shared shell, navigation, settings, and safe migration
 
-**Status:** Complete. The shared six-route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
+**Status:** Complete. The shared route shell, Settings page, and v1-to-v2 migration are implemented and covered by the existing automated suite.
 
-**Grouped work:** Keep the six route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, planning week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
+**Grouped work:** Keep the seven route definitions and accessible desktop/mobile navigation. Keep the existing page-rendering and shared save-callback pattern. Implement settings for date/time display, planning week start, and content density. Add versioned state validation and migration for v1 records, plus validated JSON export/import and confirmed clear-data behavior. Preserve the existing dark navy/purple visual identity.
 
 **Tests and verification:**
 
-- Route tests cover all six routes, unknown-route fallback, removed standalone routes and Budget route, direct hash navigation, and active navigation.
+- Route tests cover all seven routes, unknown-route fallback, removed standalone routes and Budget route, direct hash navigation, and active navigation.
 - Settings tests cover defaults, valid options, persistence, and Monday–Sunday productivity independence.
 - Automated Settings persistence coverage verifies that changing preferences preserves task, note, and transaction records. Final manual checks must verify import/export/clear feedback and settings controls at mobile and desktop widths.
 - Migration tests cover every existing collection and sample flag, legacy budgets/goals, old task IDs and events, malformed input, and failed writes without destroying the readable v1 value.
@@ -105,13 +105,27 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 - Dashboard summaries update after source-record changes and do not persist or fabricate derived totals.
 - Accessibility and responsive checks for charts/visual summaries; provide a text equivalent for non-text visualizations.
 
+## Approved scope addition — Mini Games
+
+**Status:** Implemented. Brain Break includes a playable Memory Game; Reaction Challenge and Daily Puzzle are shown as unavailable future games only.
+
+**Grouped work:** Add a dedicated Mini Games route and reusable game-library layout without changing existing productivity pages or state. Implement a twelve-card, six-pair memory game with randomized rounds, validated card transitions, attempts, timer, progress, completion feedback, and accessible controls. Keep completed-game statistics and personal best in the separate `lifytrack.memoryGame.v1` key; reject invalid saved records without overwriting them.
+
+**Tests and verification:**
+
+- Route table and sidebar cover Mini Games and preserve unknown-route fallback.
+- Game logic covers shuffled pairs, matching, mismatch reset, completed progress, and invalid flips.
+- A new round resets board state; completed results update and persist personal best, attempts, and elapsed-time statistics.
+- Malformed or invalid game records are rejected without modifying the dedicated key or application storage.
+- Verify responsive desktop/tablet/mobile layout, keyboard operation, focus, reduced-motion behavior, and complete-round feedback.
+
 ## Phase 6 — Integrated quality and release readiness
 
 **Grouped work:** Complete cross-section regression testing, visual consistency, responsive and accessibility fixes, storage failure flows, documentation accuracy, and manual verification. Keep implementation, README, specification, and roadmap status synchronized.
 
 **Tests and verification:**
 
-- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`; confirm there are exactly six routes, budgets are reachable inside Financiën, and no standalone Calendar/Statistics navigation exists.
+- Run `node --test tests/*.test.js`, JavaScript syntax checks, and `git diff --check`; confirm there are exactly seven routes, budgets are reachable inside Financiën, and no standalone Calendar/Statistics navigation exists.
 - Verify user-controlled text is displayed safely in every section and import/export flow.
 - Test browser storage unavailable/quota errors and confirm data remains intact after failed operations.
 - Manually test essential flows in current Chrome and Firefox and on a real phone; record results.
@@ -120,7 +134,7 @@ Budgets are implemented inside Finances; their records remain in the existing `b
 
 ## Main delivery risks
 
-- **Scope growth:** Keep the approved six-destination structure and defer features that do not satisfy a defined acceptance criterion.
+- **Scope growth:** Keep the approved seven-destination structure and defer features that do not satisfy a defined acceptance criterion. Additional mini games require a separate approval.
 - **Migration/data loss:** A storage schema change can affect every section. Complete and test migration before exposing new write paths.
 - **Planning/recurrence complexity:** Local dates, month-end recurrence, and daylight-saving changes need explicit tests.
 - **Category ambiguity:** Existing transaction categories are free text. Category-budget matching uses the stored category string exactly; changes to category normalization require a separate decision and tests.

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getRouteKey, routes } from "../js/router.js";
 
-test("the route table contains six sections with budgets integrated into Finances", () => {
-  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances", "goals", "settings"]);
+test("the route table contains seven destinations with budgets integrated into Finances", () => {
+  assert.deepEqual(Object.keys(routes), ["dashboard", "tasks", "notes", "finances", "goals", "mini-games", "settings"]);
 });
 
 test("valid route hashes resolve and unknown hashes fall back to Dashboard", () => {
@@ -59,6 +59,18 @@ test("Goals use a page renderer while budget management remains in Finances", as
   assert.match(router, /goals: renderGoals/);
   assert.match(financePage, /createBudgetForm/);
   assert.doesNotMatch(html, /data-route="budgets"|href="#\/budgets"/);
+});
+
+test("Mini Games has its own route, page renderer, stylesheet, and accessible navigation link", async () => {
+  const router = await readFile(new URL("../js/router.js", import.meta.url), "utf8");
+  const page = await readFile(new URL("../js/pages/miniGames.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(getRouteKey("#/mini-games"), "mini-games");
+  assert.match(router, /"mini-games":\s*renderMiniGames/);
+  assert.match(html, /data-route="mini-games"[^>]*>[\s\S]*?<span>Mini Games<\/span>/);
+  assert.match(html, /href="css\/mini-games\.css"/);
+  assert.match(page, /textContent/);
+  assert.doesNotMatch(page, /innerHTML/);
 });
 
 test("task editing links can preserve the selected task through a route query", () => {

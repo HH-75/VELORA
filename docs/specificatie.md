@@ -6,8 +6,8 @@
 - **Type:** Personal productivity web application
 - **Technology:** Semantic HTML, CSS, and vanilla JavaScript
 - **Data storage:** Browser `localStorage` only
-- **Version:** 5.3
-- **Status:** Approved target scope; all six pages are implemented, with release checks remaining
+- **Version:** 5.4
+- **Status:** Approved target scope; all seven pages are implemented, with release checks remaining
 
 ---
 
@@ -15,7 +15,7 @@
 
 LifyTrack is a Dutch-language personal productivity application for organizing tasks, calendar events, notes, personal finances, budgets, and goals. It provides useful summaries without requiring a backend or account. The implementation must remain small and understandable enough for a programming student to test and explain during an oral evaluation.
 
-The approved target has six destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
+The approved target has seven destinations: Dashboard, Tasks, Notes, Finances (including budgets), Goals, Mini Games, and Settings. Calendar and Statistics are not standalone pages. Shared calendar activity remains visible in the Dashboard and Tasks planning views; useful calculations and summaries remain with the sections they describe. Mini Games provides a short Brain Break memory game without changing productivity records. Existing working functionality and user data must be preserved while the target is implemented. A destination is not considered implemented merely because its data model, calculation, icon, or reference screenshot exists.
 
 There is no backend, user account, remote database, bank connection, payment execution, or cloud synchronization. Use no framework or external runtime dependency. Keep all personal records in browser `localStorage`.
 
@@ -42,11 +42,12 @@ The application has six hash-based destinations, in this order:
 3. Notes
 4. Finances
 5. Goals
-6. Settings
+6. Mini Games
+7. Settings
 
 On desktop, use a persistent sidebar with a clear active route and Settings visually separated as a utility destination. On narrow screens, provide a compact, keyboard-operable navigation disclosure; choosing a route closes it and updates the page title and active state. Direct links, browser back/forward, and unknown-route fallback to Dashboard must work.
 
-All pages use the shared application state and save callback. A successful edit on one page is reflected on every other page that summarizes or displays the same record. Dashboard summaries link to the relevant source section where practical. Do not copy records or store derived totals solely to render summaries.
+Productivity pages use the shared application state and save callback. Mini Games keeps its game records in a separate, validated localStorage key and does not alter productivity data. Dashboard summaries link to the relevant source section where practical. Do not copy records or store derived totals solely to render summaries.
 
 ## 4. Application sections
 
@@ -94,7 +95,17 @@ Progress is updated explicitly by the user. Goal values are not automatically in
 
 Useful calculations remain with the workflows they describe: weekly productivity and scheduled activity in Dashboard and Tasks & Planning; transaction and budget summaries in Finances; and current progress in Goals. These values derive from shared source records and are not stored separately. Do not add a standalone Statistics page.
 
-### 4.6 Settings
+### 4.6 Mini Games — Brain Break
+
+The Mini Games destination is designed to support additional games later. Only Brain Break – Memory Game is playable; Reaction Challenge and Daily Puzzle may appear as disabled “Binnenkort” choices and must not be implemented in this phase.
+
+The memory game uses twelve shuffled cards representing six matching pairs. Players reveal no more than two unmatched cards at a time. A matching pair remains visible; a mismatch is hidden again after a short delay. Matched cards and the completed round cannot be changed by further flips. A new round reshuffles the deck and resets its timer, attempts, and progress.
+
+Start the timer on the first card flip. Count one attempt for each two-card comparison and show elapsed time, attempts, found pairs, and progress. Clearly announce when all pairs have been found. Provide an accessible New Game control, keyboard-operable card buttons, visible focus, responsive layouts, and reduced-motion behavior.
+
+Store completed-game records and personal best in the dedicated `lifytrack.memoryGame.v1` localStorage key, separate from the application state and its existing storage keys. Validate records before using them. If stored data is invalid or storage fails, report the problem without overwriting the existing value. Do not seed fake scores or modify tasks, notes, finances, goals, settings, or other application records.
+
+### 4.7 Settings
 
 Settings persist locally and provide only application preferences and data controls:
 
@@ -103,7 +114,7 @@ Settings persist locally and provide only application preferences and data contr
 - Planning week start: Monday or Sunday. This preference affects Tasks & Planning views, not the Dashboard mini-calendar or the Monday–Sunday productivity calculation.
 - Comfortable or compact content density while preserving the dark navy and purple visual identity.
 - Export and validated import of a LifyTrack JSON data file.
-- Clear all local LifyTrack data after explicit confirmation.
+- Clear local LifyTrack data, including Mini Games records, after explicit confirmation.
 
 Settings remain Dutch-only. There are no accounts, sync controls, remote services, or language selector.
 
@@ -129,13 +140,13 @@ Migration and import must validate record shapes, dates, amounts, supported enum
 
 ### 5.3 Persistence and derived data
 
-Use localStorage only and retain the current centralized persistence boundary. Save a successfully validated complete state; report unavailable storage and quota/write errors in Dutch. Do not persist dashboard totals, productivity percentages, budget remaining amounts, or other values that can be derived from source records.
+Use localStorage only and retain the current centralized persistence boundary for application data. Mini Games uses its separate validated record key described above. Save a successfully validated complete application state; report unavailable storage and quota/write errors in Dutch. Do not persist dashboard totals, productivity percentages, budget remaining amounts, or other values that can be derived from source records.
 
-Export contains only LifyTrack application data. Import validates the complete file before offering a confirmed replacement; it must never merge or overwrite current data silently. Clearing data requires confirmation and leaves the application in a valid empty state without re-seeding samples on the next launch.
+Export and import contain the shared productivity application state, not the separate Mini Games record key. Import validates the complete file before offering a confirmed replacement; it must never merge or overwrite current data silently. Clearing data requires confirmation, removes both productivity data and Mini Games records, and leaves the application in a valid empty state without re-seeding samples on the next launch.
 
 ## 6. Validation, errors, and safe rendering
 
-- Validate task, appointment, note, transaction, budget, goal, setting, import, and migrated data before persistence.
+- Validate task, appointment, note, transaction, budget, goal, setting, Mini Games record, import, and migrated data before persistence.
 - Reject blank required text, invalid dates/times, unsupported types, negative or non-integer monetary amounts, and invalid goal/budget values with clear Dutch errors.
 - Preserve the current screen and stored data when a save, import, or migration fails.
 - Render user-entered content using `textContent` and safe DOM methods. Never insert user-controlled content as HTML, attributes, or executable code.
@@ -149,15 +160,17 @@ Continue using semantic HTML, CSS, and vanilla JavaScript ES modules. Do not int
 - `js/pages/` owns DOM rendering and page interactions.
 - `js/domain/` owns validation and independently testable business rules.
 - `js/storage.js` owns local persistence, state validation, and migration.
+- `js/memoryGameStorage.js` owns the isolated Mini Games record key and validation.
+- `js/domain/memoryGame.js` owns the independently testable memory-game rules.
 - `js/data/` owns first-launch sample data.
 
-Pages use the shared application state and save callback; they do not own persistence. Keep modules small enough for a student to explain. Extract shared rendering or state helpers only when needed by multiple sections.
+Productivity pages use the shared application state and save callback; Mini Games receives its dedicated storage adapter. Page renderers do not otherwise own persistence. Keep modules small enough for a student to explain. Extract shared rendering or state helpers only when needed by multiple sections.
 
 ## 8. Acceptance and testing requirements
 
 ### 8.1 Functional coverage
 
-Automated tests must cover CRUD and validation for each editable record type; route behavior; persistence and migration; storage failures; and safe handling of user text. All six content sections plus Settings must be reachable and usable at supported viewport sizes.
+Automated tests must cover CRUD and validation for each editable record type; route behavior; persistence and migration; storage failures; and safe handling of user text. All seven destinations must be reachable and usable at supported viewport sizes.
 
 ### 8.2 Business rules and edge cases
 
@@ -168,6 +181,7 @@ Maintain automated coverage for at least these independent rules:
 - Transaction validation rejects non-positive/non-integer-cent values; income, expenses, and balances derive correctly, including one-cent and empty cases.
 - Monthly and category budgets include only matching expense transactions and handle empty, exact-limit, and exceeded cases.
 - Goal progress rejects negative values, handles zero targets, and caps at 100%.
+- Memory Game creates six shuffled pairs, blocks invalid flips, resolves matches/mismatches, and validates/persists personal-best records separately from application data.
 - Local date/time conversion, planning week preference, and date boundaries remain correct around month/year transitions and daylight-saving changes.
 
 ### 8.3 Compatibility, accessibility, and release checks
@@ -181,7 +195,7 @@ Maintain automated coverage for at least these independent rules:
 
 ## 9. Out of scope
 
-Accounts, authentication, backend services, cloud sync, remote databases, bank integrations, payment execution, collaborative notes, external runtime dependencies, and automatic inference of goal progress are out of scope. Do not add these capabilities without a later approved specification change.
+Accounts, authentication, backend services, cloud sync, remote databases, bank integrations, payment execution, collaborative notes, external runtime dependencies, Reaction Challenge, Daily Puzzle, and automatic inference of goal progress are out of scope. Do not add these capabilities without a later approved specification change.
 
 ## 10. Student and project readiness
 
